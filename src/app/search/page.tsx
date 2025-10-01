@@ -1,0 +1,142 @@
+// app/search/page.tsx  (ou pages/search.tsx)
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import ProductCard from '../components/shared/ProductCard'; // ajuste le chemin si besoin
+import Footer from '../components/Footer';
+import { Package } from 'lucide-react';
+import { generateProductTags, extractColorsFromProduct } from '../utils/productUtils'; // ajuste le chemin
+import AnimatedPage from '../components/AnimatedPage';
+
+interface Product {
+  _id: string;
+  name: string;
+  description?: string;
+  price: number;
+  originalPrice?: number;
+  category: string;
+  brand?: string;
+  sizes: string[];
+  colors: string[];
+  images: Array<{ color: string; image: string }>;
+  quantity: number;
+  createdAt?: string;
+}
+
+export default function SearchResultsPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const query = searchParams?.get('q') ?? '';
+  const [loading, setLoading] = useState<boolean>(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filtered, setFiltered] = useState<Product[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!query) {
+      setFiltered([]);
+      return;
+    }
+    fetchProducts();
+  }, [query]);
+
+  const fetchProducts = async () => {
+    try {
+      setError(null);
+      setLoading(true);
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      if (!data.success) {
+        setError('Impossible de charger les produits.');
+        setProducts([]);
+        setFiltered([]);
+        return;
+      }
+      setProducts(data.data || []);
+      // filtrage côté client
+      const q = query.trim().toLowerCase();
+      const results = (data.data || []).filter((p: Product) =>
+        p.name && p.name.toLowerCase().includes(q)
+      );
+      setFiltered(results);
+    } catch (err) {
+      console.error(err);
+      setError('Erreur réseau.');
+      setProducts([]);
+      setFiltered([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const clearSearch = () => {
+    router.push('/home'); // ou router.back()
+  };
+
+  return (
+    <AnimatedPage>
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white border-b">
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <h1 className="text-2xl font-semibold text-gray-900">
+            Résultats pour « {query} »
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            {loading ? 'Recherche en cours...' : `${filtered.length} résultat(s)`}
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {loading ? (
+          <div className="text-center py-20">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-gray-600">Chargement...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center py-20 text-red-600">{error}</div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-20">
+            <Package className="mx-auto text-gray-300 mb-6" size={80} />
+            <h3 className="text-xl font-semibold text-gray-900 mb-3">Aucun produit trouvé</h3>
+            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+              Aucun produit ne correspond à votre recherche. Essayez un autre mot-clé.
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button onClick={clearSearch} className="bg-blue-600 text-white px-4 py-2 rounded-lg">Retour</button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filtered.map(product => {
+              const imageUrl = product.images && product.images.length > 0 ? product.images[0].image : 'https://via.placeholder.com/400x400?text=No+Image';
+              const additionalImages = product.images && product.images.length > 1 ? product.images.slice(1).map(i => i.image) : [];
+              const productTags = generateProductTags({ createdAt: product.createdAt, isPromotion: Boolean(product.originalPrice) });
+              const availableColors = extractColorsFromProduct(product.colors);
+              return (
+                <ProductCard
+                  key={product._id}
+                  id={product._id}
+                  title={product.name}
+                  price={product.price}
+                  originalPrice={product.originalPrice}
+                  images={product.images}
+                  stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
+                  tags={productTags}
+                  availableColors={availableColors}                  
+                  onAddToCart={() => { console.log('add to cart', product._id); }}
+                  onViewMore={() => { router.push(`/product?id=${product._id}`); }}
+                  onCardClick={() => { router.push(`/product?id=${product._id}`); }}
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <Footer />
+    </div>
+    </AnimatedPage>
+  );
+}

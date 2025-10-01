@@ -1,0 +1,12 @@
+{
+  "name": "T-shirt Classique",
+  "description": "T-shirt en coton de qualite superieure",
+  "price": 25.99,
+  "category": "Vetements",
+  "brand": "Loupex",
+  "sizes": ["S", "M", "L", "XL"],
+  "colors": ["Blanc", "Noir", "Bleu"],
+  "images": ["https://example.com/tshirt1.jpg"],
+  "inStock": true,
+  "quantity": 100
+}

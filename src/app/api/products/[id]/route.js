@@ -1,0 +1,161 @@
+import clientPromise from "../../../lib/mongodb";
+import { NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
+
+// GET - Récupérer un produit par ID
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+
+    // Validation de l'ObjectId
+    if (!ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "ID de produit invalide" },
+        { status: 400 }
+      );
+    }
+
+    const client = await clientPromise;
+    const db = client.db("loupex");
+
+    const product = await db.collection("products").findOne({
+      _id: new ObjectId(id)
+    });
+
+    if (!product) {
+      return NextResponse.json(
+        { error: "Produit non trouvé" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: product
+    });
+
+  } catch (error) {
+    console.error("Erreur GET /api/products/[id]:", error);
+    return NextResponse.json(
+      { error: "Erreur lors de la récupération du produit" },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT - Modifier un produit
+export async function PUT(request, { params }) {
+  try {
+    const { id } = await params;
+    const body = await request.json();
+
+    // Validation de l'ObjectId
+    if (!ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "ID de produit invalide" },
+        { status: 400 }
+      );
+    }
+
+    const client = await clientPromise;
+    const db = client.db("loupex");
+
+    // Vérifier que le produit existe
+    const existingProduct = await db.collection("products").findOne({
+      _id: new ObjectId(id)
+    });
+
+    if (!existingProduct) {
+      return NextResponse.json(
+        { error: "Produit non trouvé" },
+        { status: 404 }
+      );
+    }
+
+    // Préparer les données de mise à jour
+    const updateData = { ...body };
+    delete updateData._id; // Supprimer l'ID s'il est présent
+    updateData.updatedAt = new Date();
+
+    // Validation des prix si modifiés
+    if (updateData.price !== undefined && updateData.price <= 0) {
+      return NextResponse.json(
+        { error: "Le prix doit être supérieur à 0" },
+        { status: 400 }
+      );
+    }
+
+    // Recalculer le prix final si discount est modifié
+    if (updateData.discount !== undefined || updateData.price !== undefined) {
+      const currentPrice = updateData.price || existingProduct.price;
+      const currentDiscount = updateData.discount !== undefined ? updateData.discount : existingProduct.discount;
+      updateData.price = currentDiscount > 0 ? currentPrice * (1 - currentDiscount / 100) : currentPrice;
+    }
+
+    const result = await db.collection("products").updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updateData }
+    );
+
+    if (result.matchedCount === 0) {
+      return NextResponse.json(
+        { error: "Produit non trouvé" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Produit mis à jour avec succès",
+      modifiedCount: result.modifiedCount
+    });
+
+  } catch (error) {
+    console.error("Erreur PUT /api/products/[id]:", error);
+    return NextResponse.json(
+      { error: "Erreur lors de la mise à jour du produit" },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE - Supprimer un produit
+export async function DELETE(request, { params }) {
+  try {
+    const { id } = await params;
+
+    // Validation de l'ObjectId
+    if (!ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: "ID de produit invalide" },
+        { status: 400 }
+      );
+    }
+
+    const client = await clientPromise;
+    const db = client.db("loupex");
+
+    const result = await db.collection("products").deleteOne({
+      _id: new ObjectId(id)
+    });
+
+    if (result.deletedCount === 0) {
+      return NextResponse.json(
+        { error: "Produit non trouvé" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Produit supprimé avec succès"
+    });
+
+  } catch (error) {
+    console.error("Erreur DELETE /api/products/[id]:", error);
+    return NextResponse.json(
+      { error: "Erreur lors de la suppression du produit" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,43 @@
+import { MongoClient } from "mongodb";
+
+const uri = process.env.MONGODB_URI;
+const options = {
+  maxPoolSize: 10, // Maintain up to 10 socket connections
+  serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
+  socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
+};
+
+let client;
+let clientPromise;
+
+if (!process.env.MONGODB_URI) {
+  throw new Error("Veuillez ajouter MONGODB_URI dans votre fichier .env.local");
+}
+
+if (process.env.NODE_ENV === "development") {
+  // En développement, utiliser une variable globale pour éviter de multiples connexions
+  if (!global._mongoClientPromise) {
+    client = new MongoClient(uri, options);
+    global._mongoClientPromise = client.connect();
+  }
+  clientPromise = global._mongoClientPromise;
+} else {
+  // En production, créer une nouvelle connexion
+  client = new MongoClient(uri, options);
+  clientPromise = client.connect();
+}
+
+// Fonction helper pour obtenir la base de données
+export const getDatabase = async () => {
+  const client = await clientPromise;
+  return client.db("loupex");
+};
+
+// Fonction helper pour fermer la connexion (utile pour les tests)
+export const closeConnection = async () => {
+  if (client) {
+    await client.close();
+  }
+};
+
+export default clientPromise;
