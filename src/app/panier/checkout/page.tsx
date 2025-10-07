@@ -184,7 +184,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-lg">
-      <h1 className="text-2xl font-bold mb-8">Finaliser ma commande</h1>
+      
       
       {/* Résumé de la commande */}
       <div className="bg-gray-50 p-4 rounded-xl mb-6">

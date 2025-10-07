@@ -49,6 +49,7 @@ export default function IntroPage() {
       </div>
 
       {/* Texte LOUPEX et Bouton - Apparaissent une seule fois au montage */}
+      {/* Texte LOUPEX et Bouton - Apparaissent une seule fois au montage */}
       <motion.div
         initial={{ opacity: 1 }}
         animate={{ opacity: isAnimating ? 0 : 1 }}
@@ -56,11 +57,11 @@ export default function IntroPage() {
           delay: isAnimating ? ANIMATION_CONFIG.phases.textDisappear.delay : 0, 
           duration: isAnimating ? ANIMATION_CONFIG.phases.textDisappear.duration : 0 
         }}
-        className="absolute inset-0 flex flex-col items-center justify-center space-y-12 z-10"
+        className="absolute inset-0 flex flex-col items-center justify-center space-y-8 sm:space-y-12 z-10 px-4"
       >
         <SplitText
           text="LOUPEX"
-          className="text-8xl md:text-9xl font-extrabold tracking-wider
+          className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extrabold tracking-wider
                   text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]"
           delay={120}
           duration={0.7}
@@ -76,14 +77,28 @@ export default function IntroPage() {
         <motion.button
           initial={{ opacity: 0, scale: 0.5 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-          className="px-12 py-4 bg-white text-black rounded-full hover:bg-gray-100 
-                   transition-all duration-300 font-medium text-lg hover:scale-105 transform
-                   shadow-lg"
+          whileHover={{
+            scale: 1.05,
+            boxShadow: "0 0 25px rgba(255,255,255,0.6)",
+            backgroundColor: "#f8f8f8",
+          }}
+          whileTap={{
+            scale: 0.95,
+            y: 2,
+            boxShadow: "inset 0 4px 10px rgba(0,0,0,0.25)",
+            backgroundColor: "#f0f0f0",
+            transition: { duration: 0.08, ease: "easeOut" }, // 👈 pression rapide
+          }}
+          transition={{ duration: 0.4, delay: 0.8, ease: [0.68, -0.55, 0.265, 1.55] }}
+          className="px-8 py-3 sm:px-12 sm:py-4 md:px-14 bg-white text-black rounded-full
+                    hover:bg-gray-100 transition-all duration-300 font-semibold text-lg
+                    sm:text-xl md:text-2xl shadow-lg whitespace-nowrap active:scale-95
+                    active:bg-gray-200"
           onClick={startAnimation}
         >
           Entrer dans la boutique
         </motion.button>
+
       </motion.div>
 
       <AnimatePresence>

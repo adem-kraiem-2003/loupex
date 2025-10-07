@@ -8,8 +8,10 @@ interface CartListItemProps {
   quantity: number;
   size?: string;
   color?: string;
-  onRemove: (id: string) => void;
-  onUpdateQuantity: (id: string, quantity: number) => void;
+  onRemove: (id: string, size?: string, color?: string) => void; 
+  // MODIFIÉ ICI: onUpdateQuantity attend id, quantity, size et color
+  onUpdateQuantity: (id: string, quantity: number, size?: string, color?: string) => void; 
+
 }
 
 export default function CartListItem({
@@ -24,12 +26,17 @@ export default function CartListItem({
   onUpdateQuantity
 }: CartListItemProps) {
   const handleIncrement = () => {
-    onUpdateQuantity(id, quantity + 1);
+   // MODIFIÉ ICI: Passez size et color
+    onUpdateQuantity(id, quantity + 1, size, color); 
   };
 
-  const handleDecrement = () => {
+   const handleDecrement = () => {
     if (quantity > 1) {
-      onUpdateQuantity(id, quantity - 1);
+      // MODIFIÉ ICI: Passez size et color
+      onUpdateQuantity(id, quantity - 1, size, color); 
+    } else {
+      // Optionnel: Si la quantité devient 0, supprimer l'article
+      onRemove(id, size, color);
     }
   };
   
@@ -116,7 +123,7 @@ export default function CartListItem({
 
       {/* Bouton supprimer */}
       <button
-        onClick={() => onRemove(id)}
+        onClick={() => onRemove(id, size, color)} 
         className="p-2 text-gray-400 hover:text-red-500 rounded-full hover:bg-red-50 transition-colors self-start"
         title="Retirer du panier"
       >

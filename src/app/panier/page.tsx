@@ -30,7 +30,7 @@ export default function PanierPage() {
               Votre panier est vide pour le moment.
             </p>
             <a 
-              href="/"
+              href="/collection"
               className="inline-block bg-gray-900 text-white px-8 py-3 rounded-xl hover:bg-gray-800 transition-colors"
             >
               Retourner à la boutique

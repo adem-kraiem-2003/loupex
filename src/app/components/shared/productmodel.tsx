@@ -33,6 +33,7 @@ export default function ProductSelectionModal({
 }: ProductSelectionModalProps) {
   const [selectedSize, setSelectedSize] = useState<string>('');
   // Utiliser le code hex pour la couleur sélectionnée pour la cohérence
+  
   const [selectedColor, setSelectedColor] = useState<{ name: string; hex: string } | undefined>(undefined);
 
   // Gérer l'échappement et le focus
@@ -61,9 +62,16 @@ export default function ProductSelectionModal({
   }, [isOpen]);
 
   const handleConfirm = useCallback(() => {
-    if (selectedSize && selectedColor) {
-      // Passer le nom et le code hex de la couleur au onConfirm
-      onConfirm(selectedSize, `${selectedColor.name}:${selectedColor.hex}`);
+    // 1. Vérifier la complétude des sélections requises
+    const finalSize = requiresSize ? selectedSize : 'Non spécifié';
+    const finalColor = requiresColor ? selectedColor : defaultColor;
+     if (requiresSize && !selectedSize) {
+        // Devrait être impossible si le bouton est activé, mais c'est une sécurité
+        return; 
+    }
+    if (finalSize && finalColor) {
+      // 2. Appeler onConfirm avec la taille sélectionnée et la couleur finale (par défaut si non requise)
+      onConfirm(finalSize, `${finalColor.name}:${finalColor.hex}`);
       onClose();
     }
   }, [selectedSize, selectedColor, onConfirm, onClose]);
@@ -75,7 +83,7 @@ export default function ProductSelectionModal({
   }, [onClose]);
 
   if (!isOpen) return null;
-
+  const defaultColor = { name: 'Non spécifié', hex: 'N/A' };
   const requiresSize = availableSizes && availableSizes.length > 0;
   const requiresColor = availableColors && availableColors.length > 0;
   

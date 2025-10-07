@@ -22,6 +22,17 @@ const openSans = Open_Sans({
 export const metadata: Metadata = {
   title: "LOUPEX",
   description: "Mode & Style",
+  icons: {
+    icon: '/loupex.png', // Chemin vers votre fichier dans /public
+    shortcut: '/loupex.png',
+    apple: '/loupex.png',
+    other: [
+      {
+        rel: 'mask-icon',
+        url: '/safari-pinned-tab.svg',
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -37,7 +48,7 @@ export default function RootLayout({
       >
         <Providers>
           <AuthProvider>
-            
+             
             <ClientLayoutWrapper>
               {children}
             </ClientLayoutWrapper>
