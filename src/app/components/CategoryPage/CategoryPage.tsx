@@ -7,7 +7,8 @@ import ProductCard from '../shared/ProductCard';
 import Footer from '../Footer';
 import { generateProductTags, extractColorsFromProduct } from '../../utils/productUtils';
 import AnimatedPage from '../AnimatedPage';
-import HomeLoading from '@/app/(main)/home/loading';
+
+import CategorySkeleton from '../CategorySkeleton';
 interface Product {
   _id: string;
   name: string;
@@ -51,15 +52,8 @@ interface CategoryPageProps {
 }
 
 export default function CategoryPage({
-  title,
   categoryFilters,
-  maxPrice,
-  targetedSex,
-  showSizes = true,
-  showColors = true,
-  showBrands = true,
   backButton,
-  sizeLabel = "Tailles",
   emptyMessage = "Aucun produit ne correspond à vos critères de recherche."
 }: CategoryPageProps) {
   const router = useRouter();
@@ -136,7 +130,7 @@ export default function CategoryPage({
 
   if (loading) {
     return (
-      <HomeLoading />
+      <CategorySkeleton />
     );
   }
 

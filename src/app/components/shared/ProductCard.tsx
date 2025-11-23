@@ -3,10 +3,9 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useCart } from '@/app/hooks/useCart';
 import { ShoppingCart, Eye, CreditCard } from 'lucide-react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import ProductSelectionModal from './productmodel'; // Import du modal
-
+import ProductCarousel from './productcasserool';
 interface ProductImage {
   color: string;
   image: string;
@@ -26,7 +25,6 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   onAddToCart?: () => void;
-  onBuyNow?: () => void;
   onViewMore?: () => void;
   onCardClick?: () => void;
   className?: string;
@@ -46,7 +44,6 @@ function ProductCard({
   selectedSize,
   selectedColor,
   onAddToCart,
-  onBuyNow,
   onViewMore,
   onCardClick,
   className = ''
@@ -57,7 +54,7 @@ function ProductCard({
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const isOutOfStock = stockStatus === 'out-of-stock';
-  const hasPromotion = originalPrice && price < originalPrice;
+  const hasPromotion = !!(originalPrice && price < originalPrice);
   const displayPrice = hasPromotion ? price : originalPrice ?? price;
 
   // Mémoriser les images
@@ -135,22 +132,6 @@ function ProductCard({
     });
     if (onAddToCart) onAddToCart();
   }, [id, title, displayPrice, mainImageUrl, addToCart, onAddToCart]);
-
-  // Déterminer les chips
-  const chips = useMemo(() => {
-    const result = [];
-    if (isOutOfStock) {
-      result.push({ text: 'Rupture', color: 'bg-red-500 text-white' });
-    }
-    if (hasPromotion && !isOutOfStock) {
-      const discount = Math.round(((originalPrice! - price) / originalPrice!) * 100);
-      result.push({ text: `-${discount}%`, color: 'bg-green-500 text-white' });
-    }
-    if (tags.includes('new') && !isOutOfStock) {
-      result.push({ text: 'Nouveau', color: 'bg-blue-500 text-white' });
-    }
-    return result.slice(0, 2);
-  }, [isOutOfStock, hasPromotion, originalPrice, price, tags]);
 
   // Déterminer le bouton selon contexte
   const renderActionButton = () => {
@@ -236,34 +217,15 @@ function ProductCard({
         onClick={handleCardClick}
       >
         {/* Container Image */}
-        <div className="relative aspect-square bg-gray-50 overflow-hidden">
-          <Image
-            src={mainImageUrl}
-            alt={title}
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            priority={true}
-            className="w-full h-full object-contain p-4 transition-all duration-300 ease-in-out"
-            onError={(e) => {
-              console.error('Erreur de chargement image:', mainImageUrl);
-              (e.target as HTMLImageElement).src = '/placeholder-product.png';
-            }}
-          />
-          
-          {/* Chips */}
-          {chips.length > 0 && (
-            <div className="absolute top-3 left-3 space-y-2">
-              {chips.map((chip, index) => (
-                <div
-                  key={index}
-                  className={`px-3 py-1 rounded-full text-xs font-medium ${chip.color} shadow-sm`}
-                >
-                  {chip.text}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductCarousel
+          images={allImages}
+          productTitle={title}
+          className="border border-gray-100"
+          isNew={tags.includes('new')}
+          hasPromotion={hasPromotion}
+          discountPercentage={hasPromotion ? Math.round(((originalPrice! - price) / originalPrice!) * 100) : undefined}
+          stockStatus={stockStatus}
+        />
 
         {/* Contenu */}
         <div className="p-6 flex flex-col flex-1">
@@ -346,7 +308,6 @@ function ProductCard({
       <ProductSelectionModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        productId={id}
         productName={title}
         productImage={mainImageUrl}
         availableSizes={availableSizes}

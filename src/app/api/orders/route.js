@@ -1,9 +1,23 @@
 import { NextResponse } from 'next/server';
 import clientPromise from "../../lib/mongodb";
-import { ObjectId } from 'mongodb';
+import {
+  validateSecurityMiddleware,
+  validateXSS,
+  getClientIP,
+  logSecurityEvent,
+} from "../../lib/security-middleware";
+import { 
+  OrderCreateSchema, 
+  validateData 
+} from "../../lib/validations-zod";
+import { 
+  successResponse, 
+  errorResponse, 
+  createdResponse 
+} from "../../lib/api-validation";
 
 // Modèle de commande
-export const OrderModel = {
+const ORDER_TEMPLATE = {
   customerInfo: {
     nom: "",
     prenom: "",
@@ -28,15 +42,44 @@ export const OrderModel = {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { customerInfo, items, totalAmount } = body;
+    const ip = getClientIP(request);
 
-    // Validation des données
-    if (!customerInfo || !items || !totalAmount) {
-      return NextResponse.json(
-        { error: 'Données manquantes' },
-        { status: 400 }
+    // 🛡️ VALIDATION SÉCURITÉ
+    const securityCheck = await validateSecurityMiddleware(request, {
+      checkXSS: true,
+      checkCSRF: true,
+      checkRateLimit: true,
+      rateLimit: 'api',
+      logAttempts: true,
+    });
+
+    if (!securityCheck.valid) {
+      return errorResponse(
+        securityCheck.error,
+        securityCheck.statusCode || 400,
+        securityCheck.details
       );
     }
+
+    // 🔐 Validation Zod - Valide la structure ET les types
+    const validation = validateData(OrderCreateSchema, body);
+    if (!validation.valid) {
+      logSecurityEvent({
+        type: 'invalid_data',
+        ip,
+        endpoint: '/api/orders',
+        method: 'POST',
+        severity: 'warning',
+        details: { error: validation.error.message },
+      });
+      return errorResponse(
+        validation.error,
+        400,
+        validation.error.issues || validation.error.message
+      );
+    }
+
+    const validatedData = validation.data;
 
     // Se connecter à MongoDB
     const client = await clientPromise;
@@ -44,9 +87,9 @@ export async function POST(request) {
 
     // Créer la commande
     const order = {
-      customerInfo,
-      items,
-      totalAmount,
+      customerInfo: validatedData.customerInfo,
+      items: validatedData.items,
+      totalAmount: validatedData.totalAmount,
       status: 'confirmed',
       createdAt: new Date(),
       updatedAt: new Date()
@@ -55,16 +98,30 @@ export async function POST(request) {
     // Insérer la commande dans la base de données
     const result = await db.collection('orders').insertOne(order);
 
-    return NextResponse.json({
-      message: 'Commande créée avec succès',
-      orderId: result.insertedId,
-    }, { status: 201 });
+    // 📋 Log succès
+    logSecurityEvent({
+      type: 'order_created',
+      ip,
+      endpoint: '/api/orders',
+      method: 'POST',
+      severity: 'info',
+      details: { orderId: result.insertedId.toString(), amount: validatedData.totalAmount },
+    });
+
+    return createdResponse(
+      {
+        orderId: result.insertedId,
+        ...order
+      },
+      'Commande créée avec succès'
+    );
 
   } catch (error) {
     console.error('Erreur lors de la création de la commande:', error);
-    return NextResponse.json(
-      { error: 'Erreur lors de la création de la commande' },
-      { status: 500 }
+    return errorResponse(
+      'Erreur serveur',
+      500,
+      error.message || 'Erreur lors de la création de la commande'
     );
   }
 }

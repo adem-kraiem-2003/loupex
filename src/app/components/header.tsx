@@ -1,33 +1,48 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // <-- Importez useEffect
 import DesktopHeader from './header/DesktopHeader';
 import MobileHeader from './header/MobileHeader';
 import MobileMenu from './header/MobileMenu';
 import CartModal from './header/CartModal';
+import { useCartModal } from '../hooks/useCartModal';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isPanierOpen, setIsPanierOpen] = useState(false);
-  const [isPanierAnimating, setIsPanierAnimating] = useState(false);
+  
+  // Initialisez mood à 'static' ou 'relative' ou un état neutre
+  // pour éviter des problèmes de FOUC (Flash of Unstyled Content) ou de SSR.
+  // La valeur 'sticky' sera appliquée côté client après le montage.
+  const [headerPositionClass, setHeaderPositionClass] = useState('relative'); 
+  
+  const { isPanierOpen, isPanierAnimating, togglePanier } = useCartModal();
 
-  const togglePanier = () => {
-    if (isPanierOpen) {
-      // Fermeture : démarrer l'animation puis cacher le modal
-      setIsPanierAnimating(false);
-      setTimeout(() => {
-        setIsPanierOpen(false);
-      }, 300); // Correspond à la durée de la transition
-    } else {
-      // Ouverture : afficher le modal puis démarrer l'animation
-      setIsPanierOpen(true);
-      setTimeout(() => {
-        setIsPanierAnimating(true);
-      }, 10); // Petit délai pour permettre le rendu
-    }
-  };
+  // useEffect pour détecter la taille de l'écran et mettre à jour le mood du header
+  useEffect(() => {
+    const handleResize = () => {
+      // Utilisez une valeur de breakpoint Tailwind CSS (par exemple, 'md' pour 768px)
+      if (window.innerWidth < 768) { 
+        setHeaderPositionClass('sticky');
+      } else {
+        // Pour les écrans plus grands, pas de sticky si ce n'est pas le comportement désiré
+        // ou vous pouvez mettre 'static' ou 'relative' ou une autre classe.
+        setHeaderPositionClass('relative'); // ou 'static', selon votre besoin pour desktop
+      }
+    };
+
+    // Appelez handleResize une fois au montage pour définir l'état initial
+    handleResize();
+
+    // Ajoutez un écouteur d'événement pour le redimensionnement de la fenêtre
+    window.addEventListener('resize', handleResize);
+
+    // Nettoyage : retirez l'écouteur d'événement lors du démontage du composant
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []); // Le tableau vide [] signifie que cet effet ne s'exécute qu'une fois au montage et au démontage
 
   const toggleSearch = () => {
     setIsSearchOpen(!isSearchOpen);
@@ -35,23 +50,22 @@ export default function Header() {
 
   const toggleMenu = () => {
     if (isMenuOpen) {
-      // Fermeture : démarrer l'animation puis cacher le modal
       setIsAnimating(false);
       setTimeout(() => {
         setIsMenuOpen(false);
-      }, 300); // Correspond à la durée de la transition
+      }, 300); 
     } else {
-      // Ouverture : afficher le modal puis démarrer l'animation
       setIsMenuOpen(true);
       setTimeout(() => {
         setIsAnimating(true);
-      }, 10); // Petit délai pour permettre le rendu
+      }, 10); 
     }
   };
 
   return (
     <>
-      <header className="w-full bg-white shadow-md sticky top-0 z-50">
+      {/* Utilisez le state headerPositionClass dans le className */}
+      <header className={`w-full bg-white shadow-md ${headerPositionClass} top-0 z-50`}>
         <div className="max-w-7xl mx-auto px-6 py-5">
           {/* Desktop Header */}
           <DesktopHeader 

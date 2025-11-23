@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+// app/hooks/useCart.ts (FICHIER CORRIGÉ)
+
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useCartModal } from './useCartModal'; 
 
 export interface CartProduct {
   id: string;
@@ -10,13 +12,14 @@ export interface CartProduct {
   quantity: number;
   size?: string;
   color?: string;
+  image?: string; // <--- AJOUTER CE CHAMP
 }
 
 interface CartState {
   items: CartProduct[];
   addItem: (product: Omit<CartProduct, 'quantity'>) => void;
-  removeItem: (id: string, size?: string, color?: string) => void;
-  updateQuantity: (id: string, quantity: number, size?: string, color?: string) => void;
+  removeItem: (id: string, size?: string, color?: string, image?: string) => void;
+  updateQuantity: (id: string, quantity: number, size?: string, color?: string, image?: string) => void;
   clearCart: () => void;
 }
 
@@ -28,47 +31,52 @@ export const useCartStore = create<CartState>()(
       addItem: (product) =>
         set((state) => {
           // Créer une clé unique pour identifier chaque variante
+          // IMPORTANT : inclure l'image pour distinguer les modèles différents
           const existingItemIndex = state.items.findIndex(
             (item) =>
               item.id === product.id &&
               item.size === product.size &&
-              item.color === product.color
+              item.color === product.color &&
+              item.image === product.image // <--- AJOUTER L'IMAGE POUR LES VARIANTES
           );
 
+          let newItems;
           if (existingItemIndex !== -1) {
-            // Si le produit existe avec la même taille/couleur, augmenter la quantité
-            const newItems = [...state.items];
+            // Si le produit existe avec la même taille/couleur/IMAGE, augmenter la quantité
+            newItems = [...state.items];
             newItems[existingItemIndex] = {
               ...newItems[existingItemIndex],
               quantity: newItems[existingItemIndex].quantity + 1
             };
-            return { items: newItems };
+          } else {
+            // Si c'est une nouvelle combinaison produit/taille/couleur/IMAGE, l'ajouter
+            newItems = [...state.items, { ...product, quantity: 1 }];
           }
 
-          // Si c'est une nouvelle combinaison produit/taille/couleur, l'ajouter
-          return {
-            items: [...state.items, { ...product, quantity: 1 }],
-          };
+          useCartModal.getState().openPanier();
+          
+          return { items: newItems };
         }),
 
-      removeItem: (id, size, color) =>
+      removeItem: (id, size, color, image) =>
         set((state) => ({
           items: state.items.filter((item) =>
             !(item.id === id && 
               item.size === size && 
-              item.color === color)
+              item.color === color &&
+              item.image === image) // <--- INCLURE L'IMAGE
           ),
         })),
 
-      updateQuantity: (id, quantity, size, color) =>
+      updateQuantity: (id, quantity, size, color, image) =>
         set((state) => {
           if (quantity <= 0) {
-            // Si la quantité est 0 ou négative, supprimer l'item
             return {
               items: state.items.filter((item) =>
                 !(item.id === id && 
                   item.size === size && 
-                  item.color === color)
+                  item.color === color &&
+                  item.image === image) // <--- INCLURE L'IMAGE
               ),
             };
           }
@@ -77,7 +85,8 @@ export const useCartStore = create<CartState>()(
             items: state.items.map((item) =>
               (item.id === id && 
                item.size === size && 
-               item.color === color)
+               item.color === color &&
+               item.image === image) // <--- INCLURE L'IMAGE
                 ? { ...item, quantity }
                 : item
             ),
@@ -98,34 +107,35 @@ export function useCart() {
 
   // Fonction helper pour créer une clé unique
   const getItemKey = (item: CartProduct) => 
-    `${item.id}-${item.size || 'no-size'}-${item.color || 'no-color'}`;
+    `${item.id}-${item.size || 'no-size'}-${item.color || 'no-color'}-${item.image || 'no-image'}`;
 
   // Fonction pour obtenir un produit spécifique par ses attributs
-  const getItem = (id: string, size?: string, color?: string) => {
+  const getItem = (id: string, size?: string, color?: string, image?: string) => {
     return items.find(item => 
       item.id === id && 
       item.size === size && 
-      item.color === color
+      item.color === color &&
+      item.image === image
     );
   };
 
   // Fonction pour décrémenter la quantité d'un produit
-  const decrementQuantity = (id: string, size?: string, color?: string) => {
-    const item = getItem(id, size, color);
+  const decrementQuantity = (id: string, size?: string, color?: string, image?: string) => {
+    const item = getItem(id, size, color, image);
     if (item) {
       if (item.quantity > 1) {
-        updateQuantity(id, item.quantity - 1, size, color);
+        updateQuantity(id, item.quantity - 1, size, color, image);
       } else {
-        removeItem(id, size, color);
+        removeItem(id, size, color, image);
       }
     }
   };
 
   // Fonction pour incrémenter la quantité d'un produit
-  const incrementQuantity = (id: string, size?: string, color?: string) => {
-    const item = getItem(id, size, color);
+  const incrementQuantity = (id: string, size?: string, color?: string, image?: string) => {
+    const item = getItem(id, size, color, image);
     if (item) {
-      updateQuantity(id, item.quantity + 1, size, color);
+      updateQuantity(id, item.quantity + 1, size, color, image);
     }
   };
 

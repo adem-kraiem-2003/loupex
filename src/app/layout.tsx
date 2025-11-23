@@ -42,6 +42,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" suppressHydrationWarning>
+      
       <body
         className={`${montserrat.variable} ${openSans.variable} antialiased`}
         suppressHydrationWarning

@@ -2,8 +2,7 @@
 
 import { ShoppingBag } from 'lucide-react';
 import { useCart } from "@/app/hooks/useCart";
-import CartListItem from '@/app/components/cart/CartListItem';
-
+import CartListItemAnimated from './anim';
 import AnimatedPage from '../components/AnimatedPage';
 
 export default function PanierPage() {
@@ -13,7 +12,7 @@ export default function PanierPage() {
   
   // Fonction pour générer une clé unique pour chaque variante
   const generateItemKey = (item: any) => {
-    return `${item.id}-${item.size || 'no-size'}-${item.color || 'no-color'}`;
+    return `${item.id}-${item.size || 'no-size'}-${item.color || 'no-color'}-${item.image || 'no-image'}`;
   };
   
   return (
@@ -38,27 +37,15 @@ export default function PanierPage() {
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-3">
-            {/* Liste des produits */}
+            {/* Liste des produits avec animation */}
             <div className="lg:col-span-2 space-y-4">
-              {cart.map(item => (
-                <CartListItem
-                  key={generateItemKey(item)} // ✅ Clé unique incluant taille et couleur
-                  id={item.id}
-                  title={item.title}
-                  price={item.price}
-                  imageUrl={item.imageUrl}
-                  quantity={item.quantity}
-                  size={item.size}
-                  color={item.color}
-                  onRemove={(id: string, size?: string, color?: string) => {
-                    // ✅ Passer tous les paramètres nécessaires
-                    removeFromCart(id, size, color);
-                    alert('Produit retiré du panier');
-                  }}
-                  onUpdateQuantity={(id: string, quantity: number, size?: string, color?: string) => {
-                    // ✅ Passer tous les paramètres pour la mise à jour
-                    updateQuantity(id, quantity, size, color);
-                  }}
+              {cart.map((item, index) => (
+                <CartListItemAnimated
+                  key={generateItemKey(item)} 
+                  item={item}
+                  index={index}
+                  onRemove={removeFromCart}
+                  onUpdateQuantity={updateQuantity}
                 />
               ))}
             </div>

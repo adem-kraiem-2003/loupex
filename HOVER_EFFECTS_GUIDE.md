@@ -1,75 +1,59 @@
-# Effets Hover Avancés - ProductCard
-
-## 🎨 **Effets appliqués**
-
-### ✨ **Animation au hover :**
-
-1. **État normal** : Seul le texte est visible
-2. **Au hover** : L'icône glisse depuis la droite avec opacité progressive
-3. **Le texte** : Se décale légèrement vers la droite pour faire de la place à l'icône
-
-### 🔧 **Classes Tailwind utilisées :**
-
-```css
-/* Bouton avec groupe spécifique */
-group/btn relative overflow-hidden
-
-/* Icône - État initial (invisible, décalée) */
-opacity-0 translate-x-2
-
-/* Icône - Au hover (visible, en place) */
-group-hover/btn:opacity-100 group-hover/btn:translate-x-0
-
-/* Texte - Décalage au hover */
-group-hover/btn:translate-x-1
-
-/* Transition fluide */
-transition-all duration-300
-```
-
-## 🎯 **Effet obtenu :**
-
-### **Bouton "Voir plus"** (contexte home)
-- Icône œil qui glisse depuis la droite
-- Texte qui se décale pour faire de la place
-- Changement de couleur du bouton (blanc → noir)
-
-### **Bouton "Ajouter au panier"** (contexte category)
-- Icône panier qui apparaît en douceur
-- Animation synchronisée avec le changement de couleur
-
-### **Boutons produit** (contexte product)
-- "Acheter maintenant" avec icône carte de crédit
-- "Ajouter au panier" avec icône panier
-- Double animation sur les deux boutons
-
-## 🚀 **Version encore plus avancée (optionnelle)**
-
-Si vous voulez un effet encore plus sophistiqué, voici une version avec rebond :
-
-```tsx
-// Remplacer les classes transition par :
-className="... transition-all duration-300 ease-out transform"
-
-// Et pour l'icône :
-className="opacity-0 translate-x-3 scale-75 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 group-hover/btn:scale-100 transition-all duration-300 ease-out"
-```
-
-## 🎨 **Personnalisations possibles :**
-
-### **Effet de pulsation :**
-```tsx
-className="... group-hover/btn:animate-pulse"
-```
-
-### **Effet de rotation :**
-```tsx
-className="... rotate-0 group-hover/btn:rotate-12 transition-transform duration-300"
-```
-
-### **Effet de grossissement :**
-```tsx
-className="... scale-100 group-hover/btn:scale-110 transition-transform duration-300"
-```
-
-L'effet actuel est **fluide et professionnel** ! ✨
+2. Sécurité - Headers & CORS
+ Configurer security headers dans next.config.js
+ Configurer CORS strict dans middleware.ts
+ Tester: npm run build sans erreurs
+3. Sécurité - Backend Validation
+ Installer Zod: npm install zod
+ Créer lib/validations.ts avec schemas
+ Refactoriser les API routes pour valider l'input
+ Ajouter permission checks partout
+4. Nettoyage - Debug Logs
+ Supprimer/remplacer tous les console.log (50+ occurrences)
+ Créer lib/logger.ts professionnel
+ Garder les logs que pour dev/erreurs
+5. Variables d'Environnement
+ Créer .env.example complet et documenté
+ Vérifier tous les secrets (Supabase, NextAuth, etc.)
+ Valider les env vars au démarrage avec Zod
+6. Gestion d'Erreurs
+ Créer lib/api-client.ts avec wrapper fetch unifié
+ Ajouter timeout (10s) sur toutes les requêtes
+ Créer app/error.tsx et app/not-found.tsx
+ Ajouter Error Boundary
+7. Performance Images
+ Ajouter sizes attribute à chaque <Image>
+ Retirer priority sauf sur images hero
+ Ajouter loading="lazy" partout
+ Tester Lighthouse > 80
+8. Fix TypeScript any
+ Remplacer tous les any par types stricts
+ Activez règle ESLint: @typescript-eslint/no-explicit-any
+ Tester: npm run type-check
+ 9. Authentication & Tokens
+ Vérifier que 15min token expiration fonctionne ✅ (déjà fait)
+ Tester refresh token automatique
+ Tester logout et session cleanup
+10. Database & Migrations
+ Vérifier Prisma migrations en version contrôle
+ Ajouter indexes sur colonnes requêtées
+ Tester backup/restore de MongoDB
+ 11. Monitoring & Analytics
+ Configurer Sentry pour error tracking
+ Ajouter Google Analytics 4
+ Setup alertes pour erreurs critiques
+12. Tests
+ Tester tous les flows critiques (auth, checkout, admin)
+ Tester sur mobile/tablette (pas juste desktop)
+ Tester les cas d'erreur (réseau, serveur)
+13. SEO & Metadata
+ Ajouter metadata dynamique à chaque page
+ Créer /sitemap.xml
+ Ajouter structured data (JSON-LD)
+ Vérifier robots.txt
+ 14. Build & Performance
+ Vérifier le build: npm run build
+ Vérifier bundle size: npm run build-stats
+ Tester les 3 Core Web Vitals:
+LCP < 2.5s ✅
+FID < 100ms ✅
+CLS < 0.1 ✅

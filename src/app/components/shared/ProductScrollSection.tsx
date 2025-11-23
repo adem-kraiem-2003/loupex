@@ -37,9 +37,39 @@ export default function ProductScrollSection({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [scrollPosition, setScrollPosition] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(false);
   const autoScrollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // ✅ Mémoriser les produits avec leurs tags (évite recalcul)
+  // ✅ Détecter la position de scroll réelle
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const scrollLeft = container.scrollLeft;
+      const cardWidth = 300 + 24; // largeur carte + gap
+      const visibleIndex = Math.round(scrollLeft / cardWidth);
+      setScrollPosition(visibleIndex);
+    };
+
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // ✅ Détecter si on est sur desktop
+  useEffect(() => {
+    const checkIsDesktop = () => {
+      setIsDesktop(window.innerWidth >= 768); // md breakpoint
+    };
+    
+    checkIsDesktop();
+    window.addEventListener('resize', checkIsDesktop);
+    
+    return () => window.removeEventListener('resize', checkIsDesktop);
+  }, []);
+
+  // ✅ Mémoriser les produits avec leurs tags
   const productsWithTags = useMemo(() => {
     return products.map((product) => ({
       ...product,
@@ -75,20 +105,20 @@ export default function ProductScrollSection({
     setCurrentIndex(nextIndex);
   }, [currentIndex, products.length]);
 
-  // ✅ Gestion optimisée du pause/resume
+  // ✅ Gestion optimisée du pause/resume (uniquement pour desktop)
   const handleMouseEnter = useCallback(() => {
-    setIsPaused(true);
-  }, []);
+    if (isDesktop) {
+      setIsPaused(true);
+    }
+  }, [isDesktop]);
 
   const handleMouseLeave = useCallback(() => {
-    setIsPaused(false);
-  }, []);
+    if (isDesktop) {
+      setIsPaused(false);
+    }
+  }, [isDesktop]);
 
-  const togglePause = useCallback(() => {
-    setIsPaused(prev => !prev);
-  }, []);
-
-  // ✅ Auto-scroll optimisé avec cleanup approprié
+  // ✅ Auto-scroll optimisé - UNIQUEMENT SUR DESKTOP
   useEffect(() => {
     // Nettoyage de l'ancien timer
     if (autoScrollTimerRef.current) {
@@ -96,8 +126,8 @@ export default function ProductScrollSection({
       autoScrollTimerRef.current = null;
     }
 
-    // Ne démarre que si nécessaire
-    if (!autoScrollEnabled || isPaused || products.length <= 1) {
+    // ⚡ Ne démarre QUE sur desktop
+    if (!isDesktop || !autoScrollEnabled || isPaused || products.length <= 1) {
       return;
     }
 
@@ -109,7 +139,7 @@ export default function ProductScrollSection({
         autoScrollTimerRef.current = null;
       }
     };
-  }, [isPaused, products.length, autoScrollEnabled, autoScrollInterval, scrollToNext]);
+  }, [isPaused, products.length, autoScrollEnabled, autoScrollInterval, scrollToNext, isDesktop]);
 
   // Early return si pas de produits
   if (!products?.length) return null;
@@ -123,10 +153,8 @@ export default function ProductScrollSection({
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
               {title}
             </h2>
-            <div className="h-1 w-20 bg-blue-600 rounded-full"></div>
+            <div className="h-1 w-20 bg-gradient-to-r from-black via-gray-700 to-black rounded-full"></div>
           </div>
-
-          
         </div>
       </div>
 
@@ -138,7 +166,7 @@ export default function ProductScrollSection({
           onMouseEnter={handleMouseEnter}
           onMouseLeave={handleMouseLeave}
           style={{
-            WebkitOverflowScrolling: 'touch', // ✅ Scroll fluide sur iOS
+            WebkitOverflowScrolling: 'touch',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none'
           }}
@@ -167,8 +195,8 @@ export default function ProductScrollSection({
           </div>
         </div>
 
-        {/* Navigation arrows pour desktop */}
-        {products.length > 1 && (
+        {/* Navigation arrows - UNIQUEMENT POUR DESKTOP */}
+        {products.length > 1 && isDesktop && (
           <>
             <button
               onClick={() => {
@@ -179,7 +207,7 @@ export default function ProductScrollSection({
                   behavior: 'smooth'
                 });
               }}
-              className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 bg-white border border-black hover:bg-black hover:text-white w-10 h-10 rounded-lg items-center justify-center transition-all z-10"
+              className="absolute left-4 top-1/2 -translate-y-1/2 bg-white border border-black hover:bg-black hover:text-white w-10 h-10 rounded-lg flex items-center justify-center transition-all z-10 shadow-lg"
               aria-label="Produit précédent"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -189,7 +217,7 @@ export default function ProductScrollSection({
             
             <button
               onClick={scrollToNext}
-              className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 bg-white border border-black hover:bg-black hover:text-white w-10 h-10 rounded-lg items-center justify-center transition-all z-10"
+              className="absolute right-4 top-1/2 -translate-y-1/2 bg-white border border-black hover:bg-black hover:text-white w-10 h-10 rounded-lg flex items-center justify-center transition-all z-10 shadow-lg"
               aria-label="Produit suivant"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -200,7 +228,7 @@ export default function ProductScrollSection({
         )}
       </div>
 
-      {/* Indicateurs de navigation en bas - Élégants */}
+      {/* Indicateurs de navigation - Basés sur la position réelle du scroll */}
       {products.length > 1 && (
         <div className="flex justify-center items-center gap-2 mt-8">
           {products.map((_, index) => (
@@ -214,12 +242,12 @@ export default function ProductScrollSection({
                 });
               }}
               className={`transition-all duration-300 rounded-full ${
-                index === currentIndex 
-                  ? 'w-8 h-2 bg-blue-600' 
-                  : 'w-2 h-2 bg-gray-300 hover:bg-gray-400 hover:w-4'
+                index === scrollPosition 
+                  ? 'w-8 h-2 bg-gradient-to-r from-gray-800 via-black to-gray-800 shadow-md' 
+                  : 'w-2 h-2 bg-gray-300 hover:bg-gray-600 hover:w-4 hover:shadow-sm'
               }`}
               aria-label={`Aller au produit ${index + 1}`}
-              aria-current={index === currentIndex ? 'true' : 'false'}
+              aria-current={index === scrollPosition ? 'true' : 'false'}
             />
           ))}
         </div>

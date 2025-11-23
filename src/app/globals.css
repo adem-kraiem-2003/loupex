@@ -1,9 +1,8 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
 
 @plugin "tailwindcss-animate";
-
-
 
 @keyframes fadeIn {
   0% {
@@ -121,8 +120,6 @@ h1, h2, h3, h4, h5, h6 {
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -152,6 +149,8 @@ h1, h2, h3, h4, h5, h6 {
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
 }
 
 .dark {
@@ -187,7 +186,28 @@ h1, h2, h3, h4, h5, h6 {
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
 
+.animate-shimmer {
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* Optionnel: pour un spinner central, si vous l'ajoutez dans ImageShimmer */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -245,3 +265,128 @@ h1, h2, h3, h4, h5, h6 {
         .animate-slideUp {
           animation: slideUp 0.3s ease-out;
         }
+
+.shimmer {
+  display: inline-block;
+  background: linear-gradient(90deg, #ffeaaa, #fff8c9, #ffeaaa);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; /* Chrome, Safari, iOS */
+  background-clip: text;         /* Standard */
+  -webkit-text-fill-color: transparent; /* Safari */
+  color: transparent;                   /* fallback */
+
+  animation: shimmer 3s linear infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+/* Parallax Component Styles */
+.parallax {
+  position: relative;
+  width: 100%;
+}
+
+.parallax__header {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.parallax__visuals {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.parallax__layers {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.parallax__layer-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  object-fit: contain;
+}
+
+.parallax__layer-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+.parallax__title {
+  font-size: clamp(3rem, 10vw, 8rem);
+  font-weight: bold;
+  color: white;
+  text-align: center;
+  margin: 0;
+}
+
+.parallax__black-line-overflow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: black;
+}
+
+.parallax__fade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(to bottom, transparent, white);
+  pointer-events: none;
+}
+
+.parallax__content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  min-height: 50vh;
+}
+
+.osmo-icon-svg {
+  width: 100%;
+  max-width: 160px;
+  height: auto;
+  color: currentColor;
+}
+
+.osmo-credits {
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.osmo-credits__p {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.osmo-credits__p-a {
+  text-decoration: underline;
+  color: inherit;
+  transition: color 0.2s;
+}
+
+.osmo-credits__p-a:hover {
+  color: #000;
+}

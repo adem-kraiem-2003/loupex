@@ -1,7 +1,5 @@
 'use client';
 
-import { BarChart2 } from 'lucide-react';
-
 export default function AdminDashboard() {
   return (
     <div className="p-6">

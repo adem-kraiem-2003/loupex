@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect, useMemo, memo, useRef, useCallback } from "react";
+// Cette page utilise useSearchParams qui nécessite un rendu côté client dynamique
+export const dynamic = 'force-dynamic';
+
+import { useState, useEffect, useMemo, memo, useRef, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { Package, ShoppingCart, Heart, Share2, ChevronLeft, ChevronRight, ZoomIn, Plus, Minus, Truck, Sparkles } from "lucide-react";
+import { Package, ShoppingCart, Heart, Share2, ChevronLeft, ChevronRight } from "lucide-react";
 import Footer from "../components/Footer";
 import ProductCard from "../components/shared/ProductCard";
 import { useFav } from '@/app/hooks/useFav';
@@ -11,10 +14,10 @@ import { useCart } from '@/app/hooks/useCart';
 import AnimatedPage from "../components/AnimatedPage";
 import ProductDetails from "../components/productinfo";
 import QuantitySelector from "../components/QuantitySelector";
-import HomeLoading from "@/app/(main)/home/loading";
 import { generateProductTags } from "../utils/productUtils";
-import PromoBanner from "../components/baner"
-
+import PromoBanner from "../components/baner";
+import ImageShimmer from "../components/ImageShimmer";
+import ProductSkeleton from "../components/ProductSkeleton";
 interface ProductImage {
   color: string;
   image: string;
@@ -43,21 +46,20 @@ interface Product {
   createdAt?: string;
 }
 
-export default function SingleProduct() {
+function SingleProductContent() {
   const searchParams = useSearchParams();
   const productId = searchParams.get("id");
   const MemoizedProductCard = memo(ProductCard);
-  
+  const [isThumbnailLoading, setIsThumbnailLoading] = useState(true); // <--- NOUVEAU STATE POUR CHAQUE MINIATURE
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [quantity, setQuantity] = useState(1);
-  const [selectedColorIndex, setSelectedColorIndex] = useState(-1);
-  const [showAllImages, setShowAllImages] = useState(true);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [, setQuantity] = useState(1);
+  const [, setSelectedColorIndex] = useState(-1);
+  const [isAddingToCart] = useState(false);
   const [isMainImageLoading, setIsMainImageLoading] = useState(true);
   const [isColorChanging, setIsColorChanging] = useState(false);
   
@@ -86,8 +88,6 @@ export default function SingleProduct() {
         });
       } else {
         // Sur desktop : centrer l'image dans le viewport ou positionner en haut
-        const viewportHeight = window.innerHeight;
-        const elementHeight = rect.height;
         
         // Si l'image est déjà visible et proche du haut, ne pas scroller
         if (rect.top >= 0 && rect.top < 200) {
@@ -106,26 +106,14 @@ export default function SingleProduct() {
     }
   }, []);
 
-  // Fonction pour obtenir les images actuelles
+  // Fonction pour obtenir les images actuelles - TOUTES les images toujours visibles
   const currentImages = useMemo((): string[] => {
     if (!product?.images || product.images.length === 0) {
       return [];
     }
-
-    if (showAllImages || !selectedColor) {
-      return product.images.map((img) => img.image);
-    }
-
-    if (selectedColor && selectedColor.hex) {
-      const colorImages = product.images
-        .filter((img) => img.color === selectedColor.hex)
-        .map((img) => img.image);
-
-      return colorImages.length > 0 ? colorImages : product.images.map((img) => img.image);
-    }
-
+    // Afficher TOUTES les images, la couleur sélectionnée change juste l'image principale
     return product.images.map((img) => img.image);
-  }, [product, selectedColor, showAllImages]);
+  }, [product?.images]);
 
   // Couleurs parsées
   const parsedColors: ProductColor[] = useMemo(() => {
@@ -161,14 +149,7 @@ export default function SingleProduct() {
     }
   }, []);
 
-  // Fonction pour trouver l'index de l'image actuelle dans une nouvelle liste
-  const findImageIndexInNewList = useCallback((currentImageUrl: string, newImageList: string[]): number => {
-    if (!currentImageUrl || !newImageList.length) return 0;
-    const foundIndex = newImageList.findIndex(img => img === currentImageUrl);
-    return foundIndex >= 0 ? foundIndex : 0;
-  }, []);
-
-  // Fonction centralisée pour changer d'image avec gestion du loading
+  // Fonction centralisée pour changer d'image avec synchronisation de la couleur
   const changeImage = useCallback((newIndex: number, triggerLoading = true) => {
     if (newIndex < 0 || newIndex >= currentImages.length) return;
     
@@ -177,72 +158,58 @@ export default function SingleProduct() {
     }
     setSelectedImageIndex(newIndex);
     scrollToSelectedThumbnail(newIndex);
-  }, [currentImages.length, scrollToSelectedThumbnail]);
+    
+    // Synchroniser la couleur avec l'image sélectionnée
+    if (product?.images && newIndex < product.images.length) {
+      const selectedImageData = product.images[newIndex];
+      if (selectedImageData.color) {
+        // Trouver la couleur correspondante
+        const matchingColor = parsedColors.find(c => c.hex === selectedImageData.color);
+        if (matchingColor) {
+          setSelectedColor(matchingColor);
+          const colorIndex = parsedColors.findIndex(c => c.hex === selectedImageData.color);
+          setSelectedColorIndex(colorIndex);
+        }
+      } else {
+        // Pas de couleur associée à cette image
+        setSelectedColor(null);
+        setSelectedColorIndex(-1);
+      }
+    }
+  }, [currentImages.length, scrollToSelectedThumbnail, product?.images, parsedColors]);
 
-  // Gestion du changement de couleur avec navigation
+  // Gestion du changement de couleur
   const handleColorSelect = useCallback((color: ProductColor, index: number) => {
-    if (selectedColor?.hex === color.hex && !showAllImages) {
-      handleShowAllImages();
+    // Si on clique sur la même couleur, la déselectionner
+    if (selectedColor?.hex === color.hex) {
+      setSelectedColor(null);
+      setSelectedColorIndex(-1);
+      setIsMainImageLoading(true);
       return;
     }
 
-    // Activer l'indicateur de changement
+    // Sinon, sélectionner la nouvelle couleur
     setIsColorChanging(true);
-    
-    // Sauvegarder l'URL de l'image actuelle avant le changement
-    const currentImageUrl = currentImages[selectedImageIndex];
-    
-    // Mettre à jour l'état de couleur
     setSelectedColor(color);
     setSelectedColorIndex(index);
-    setShowAllImages(false);
+    setIsMainImageLoading(true);
     
-    // Calculer les nouvelles images pour cette couleur
-    const newColorImages = product?.images
-      ?.filter((img) => img.color === color.hex)
-      ?.map((img) => img.image) || [];
-    
-    const finalImageList = newColorImages.length > 0 ? newColorImages : (product?.images?.map(img => img.image) || []);
-    
-    // Trouver l'index approprié pour la nouvelle liste
-    const newIndex = findImageIndexInNewList(currentImageUrl, finalImageList);
-    
-    // Déclencher le loading et changer l'index
-    if (currentImages[selectedImageIndex] !== finalImageList[newIndex]) {
-      setIsMainImageLoading(true);
+    // Trouver la première image de cette couleur
+    if (product?.images) {
+      const colorImageIndex = product.images.findIndex(img => img.color === color.hex);
+      if (colorImageIndex >= 0) {
+        setSelectedImageIndex(colorImageIndex);
+        // Scroll vers l'image principale
+        setTimeout(() => {
+          scrollToMainImage();
+          scrollToSelectedThumbnail(colorImageIndex);
+        }, 100);
+      }
     }
-    setSelectedImageIndex(newIndex);
     
-    // Scroll vers l'image principale (surtout important sur mobile)
-    setTimeout(() => {
-      scrollToMainImage();
-      scrollToSelectedThumbnail(newIndex);
-      // Désactiver l'indicateur après l'animation
-      setTimeout(() => setIsColorChanging(false), 600);
-    }, 100);
-  }, [selectedColor, showAllImages, currentImages, selectedImageIndex, product, findImageIndexInNewList, scrollToSelectedThumbnail, scrollToMainImage]);
-
-  // Fonction pour afficher toutes les images
-  const handleShowAllImages = useCallback(() => {
-    if (showAllImages) return;
-    
-    const currentImageUrl = currentImages[selectedImageIndex];
-    const allImages = product?.images?.map(img => img.image) || [];
-    const newIndex = findImageIndexInNewList(currentImageUrl, allImages);
-    
-    setShowAllImages(true);
-    setSelectedColor(null);
-    setSelectedColorIndex(-1);
-    if (currentImages[selectedImageIndex] !== allImages[newIndex]) {
-      setIsMainImageLoading(true);
-    }
-    setSelectedImageIndex(newIndex);
-    
-    setTimeout(() => {
-      scrollToMainImage();
-      scrollToSelectedThumbnail(newIndex);
-    }, 100);
-  }, [showAllImages, currentImages, selectedImageIndex, product, findImageIndexInNewList, scrollToSelectedThumbnail, scrollToMainImage]);
+    // Désactiver l'indicateur après l'animation
+    setTimeout(() => setIsColorChanging(false), 600);
+  }, [selectedColor?.hex, product?.images, scrollToMainImage, scrollToSelectedThumbnail]);
 
   // Navigation des images
   const nextImage = useCallback(() => {
@@ -294,7 +261,6 @@ export default function SingleProduct() {
         setProduct(productData);
 
         // Réinitialiser tous les états d'affichage
-        setShowAllImages(true);
         setSelectedColor(null);
         setSelectedColorIndex(-1);
         setSelectedImageIndex(0);
@@ -322,6 +288,22 @@ export default function SingleProduct() {
 
   const requiresColorSelection = product?.colors && product.colors.length > 0;
   const requiresSizeSelection = product?.sizes && product.sizes.length > 0;
+  const hasMultipleImagesNoColor = (product?.images && product.images.length > 1 && !requiresColorSelection);
+  
+  // Déterminer si le produit a une vraie sélection d'image
+  const selectedImageUrl = currentImages[selectedImageIndex] || product?.images[0]?.image || '';
+  
+  const isReadyToAddToCart = () => {
+    // Si produit a plusieurs images mais pas de couleurs, l'image est obligatoire
+    if (hasMultipleImagesNoColor && !selectedImageUrl) {
+      return false;
+    }
+    // Si le produit a besoin de taille, elle doit être sélectionnée
+    if (requiresSizeSelection && !selectedSize) {
+      return false;
+    }
+    return isProductInStock(product);
+  };
   
   const handleAddToFavorites = () => {
     if (!product) return;
@@ -338,17 +320,85 @@ export default function SingleProduct() {
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!product) return;
-    if (navigator.share) {
-      navigator.share({
-        title: product.name,
-        text: `Découvrez ce produit: ${product.name}`,
-        url: window.location.href,
-      });
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Lien du produit copié dans le presse-papiers !');
+    
+    const shareUrl = window.location.href;
+    const shareTitle = product.name;
+    const shareText = `Découvrez ce produit: ${product.name}`;
+
+    try {
+      // Vérifier si navigator.share est disponible ET que c'est bien un iPhone/mobile
+      if (navigator.share && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({
+            title: shareTitle,
+            text: shareText,
+            url: shareUrl,
+          });
+          console.log('Partage natif réussi');
+        } catch (err: any) {
+          if (err.name !== 'AbortError') {
+            console.error('Erreur partage natif:', err);
+            // Fallback si erreur
+            copyToClipboard(shareUrl);
+          }
+        }
+      } else {
+        // Pas de navigator.share disponible
+        console.log('navigator.share non disponible');
+        copyToClipboard(shareUrl);
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      copyToClipboard(shareUrl);
+    }
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      // Vérifier que nous sommes en HTTPS et que clipboard est disponible
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        alert('✓ Lien copié dans le presse-papiers !');
+        return;
+      }
+    } catch {
+      console.log('Clipboard API échouée');
+    }
+
+    try {
+      // Méthode de secours pour iOS (très compatible)
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      textArea.style.top = '-999999px';
+      document.body.appendChild(textArea);
+      
+      // Pour iOS, il faut vraiment focus et select
+      textArea.focus();
+      textArea.select();
+      
+      // Essayer la copie
+      let successful = false;
+      try {
+        successful = document.execCommand('copy');
+      } catch {
+        console.log('execCommand non supporté');
+      }
+      
+      document.body.removeChild(textArea);
+      
+      if (successful) {
+        alert('✓ Lien copié dans le presse-papiers !');
+      } else {
+        throw new Error('Copie échouée');
+      }
+    } catch (_) {
+      console.error('Erreur copie:', _);
+      // Dernière tentative : afficher le lien
+      alert(`Impossible de copier. Voici le lien :\n\n${text}`);
     }
   };
 
@@ -358,7 +408,7 @@ export default function SingleProduct() {
   };
 
   if (loading) {
-    return <HomeLoading/>;
+    return <ProductSkeleton/>;
   }
 
   if (!product) {
@@ -394,7 +444,7 @@ export default function SingleProduct() {
               }`}>
                 {/* Effet de "verre dépoli" pendant le chargement */}
                 {isMainImageLoading && (
-                  <div className="absolute inset-0 bg-white/30 backdrop-blur-md transition-opacity duration-300 z-10"></div>
+                  <ImageShimmer />
                 )}
 
                 <Image
@@ -404,17 +454,14 @@ export default function SingleProduct() {
                   width={500}
                   height={500}
                   quality={80}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 500px"
+                  loading="lazy"
                   className={`w-full h-full object-contain p-6 transition-all duration-300 group-hover:scale-105 ${isMainImageLoading ? 'opacity-0' : 'opacity-100'}`}
                   onLoad={() => setIsMainImageLoading(false)}
-                  priority
                 />
                 
                 {/* Icône de zoom */}
-                {currentImages.length > 0 && (
-                  <div className="absolute top-4 right-4 bg-black text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                    <ZoomIn size={16} />
-                  </div>
-                )}
+                
                 
                 {/* Navigation images */}
                 {currentImages.length > 1 && (
@@ -493,20 +540,24 @@ export default function SingleProduct() {
                               scrollSnapAlign: 'center',
                               minWidth: '5rem' 
                             }}
-                            aria-label={`Voir l'image ${index + 1}`}
+                            aria-label={`Voir l&apos;image ${index + 1}`}
                           >
                             <div className="relative w-full h-full p-1">
+                              {isThumbnailLoading && <ImageShimmer className="rounded-md" />} {/* <--- UTILISATION DU SHIMMER */}
                               <Image
                                 src={image}
                                 alt={`Miniature ${index + 1}`}
                                 width={96}
                                 height={96}
+                                sizes="96px"
                                 quality={70}
-                                className="w-full h-full object-contain p-2 transition-transform duration-200"
+                                className={`w-full h-full object-contain p-2 transition-opacity duration-200 ${isThumbnailLoading ? 'opacity-0' : 'opacity-100'}`} // <--- GESTION OPACITY
                                 loading="lazy"
+                                onLoad={() => setIsThumbnailLoading(false)} // <--- MISE À JOUR DE L'ÉTAT
                                 onError={(e) => {
                                   console.warn(`Erreur de chargement pour la miniature ${index + 1}:`, image);
                                   (e.target as HTMLImageElement).src = '/api/placeholder/96/96';
+                                  setIsThumbnailLoading(false); // <--- DÉSACTIVER MÊME EN CAS D'ERREUR
                                 }}
                               />
                             </div>
@@ -566,16 +617,55 @@ export default function SingleProduct() {
                         key={`${color.hex}-${index}`}
                         onClick={() => handleColorSelect(color, index)}
                         className={`relative w-12 h-12 rounded-lg border-2 transition-all ${
-                          selectedColor?.hex === color.hex && !showAllImages
+                          selectedColor?.hex === color.hex
                             ? "border-black scale-110"
                             : "border-black/30 hover:border-black hover:scale-105"
                         }`}
                         style={{ backgroundColor: color.hex || '#f5f5f5' }}
                         aria-label={`Sélectionner la couleur ${color.name}`}
                       >
-                        {selectedColor?.hex === color.hex && !showAllImages && (
+                        {selectedColor?.hex === color.hex && (
                           <div className="absolute inset-0 flex items-center justify-center">
                             <div className="w-4 h-4 bg-white rounded-full border border-white" />
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sélection du modèle (Image) - Si pas de couleurs et plusieurs images */}
+              {hasMultipleImagesNoColor && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-bold text-black">Choisir un modèle</h3>
+                  <div className="grid grid-cols-4 gap-3">
+                    {currentImages.map((image, index) => (
+                      <button
+                        key={`model-${index}`}
+                        onClick={() => setSelectedImageIndex(index)}
+                        className={`relative aspect-square rounded-lg border-2 overflow-hidden transition-all ${
+                          selectedImageIndex === index
+                            ? "border-black scale-105 shadow-lg"
+                            : "border-black/20 hover:border-black/50"
+                        }`}
+                        aria-label={`Sélectionner le modèle ${index + 1}`}
+                      >
+                        <Image
+                          src={image}
+                          alt={`Modèle ${index + 1}`}
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 768px) 20vw, 15vw"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = '/api/placeholder/100/100';
+                          }}
+                        />
+                        {selectedImageIndex === index && (
+                          <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                            <div className="w-6 h-6 bg-white rounded-full border-2 border-black flex items-center justify-center">
+                              <div className="w-3 h-3 bg-black rounded-full" />
+                            </div>
                           </div>
                         )}
                       </button>
@@ -622,19 +712,19 @@ export default function SingleProduct() {
                       id: product._id,
                       title: product.name,
                       price: product.price,
-                      imageUrl: product.images[0]?.image || '',
+                      imageUrl: selectedImageUrl,
+                      image: selectedImageUrl,
                       size: selectedSize,
                       color: selectedColor ? `${selectedColor.name}:${selectedColor.hex}` : undefined,
                     });
                   }}
                   disabled={
-                    !isProductInStock(product) ||
+                    !isReadyToAddToCart() ||
                     isAddingToCart ||
-                    (requiresSizeSelection && !selectedSize) ||
                     (requiresColorSelection && !selectedColor)
                   }
                   className={`w-full py-3 px-4 rounded-lg font-medium flex items-center justify-center space-x-2 group/btn relative overflow-hidden transition-all duration-300 ${
-                    ((requiresSizeSelection && !selectedSize) || (requiresColorSelection && !selectedColor))
+                    !isReadyToAddToCart()
                       ? "bg-gray-200 text-gray-500 border border-gray-400 shadow-sm cursor-not-allowed opacity-80"
                       : "bg-black text-white hover:bg-gray-800 active:bg-gray-900 border border-black shadow-md hover:shadow-lg active:scale-95"
                   }`}
@@ -654,8 +744,8 @@ export default function SingleProduct() {
                       <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">
                         {!isProductInStock(product)
                           ? "Produit indisponible"
-                          : requiresSizeSelection && !selectedSize && requiresColorSelection && !selectedColor
-                            ? "Choisissez une taille et une couleur"
+                          : hasMultipleImagesNoColor && !selectedImageUrl
+                            ? "Choisissez un modèle"
                             : requiresSizeSelection && !selectedSize
                               ? "Choisissez une taille"
                               : requiresColorSelection && !selectedColor
@@ -690,16 +780,12 @@ export default function SingleProduct() {
 
                   <button 
                     onClick={handleShare}
-                    className="bg-white border-2 border-black text-black py-3 px-4 rounded-lg font-medium hover:bg-black hover:text-white transition-all duration-300 flex items-center justify-center group/btn relative overflow-hidden active:scale-95 active:bg-gray-800"
+                    className="bg-white border-2 border-black text-black py-3 px-4 rounded-lg font-medium hover:bg-black hover:text-white transition-all duration-300 flex items-center justify-center gap-2 w-full active:scale-95 touch-manipulation"
+                    type="button"
+                    aria-label="Partager ce produit"
                   >
-                    <Share2 size={18} className="md:hidden mr-2 flex-shrink-0" />
-                    <Share2 
-                      size={18} 
-                      className="hidden md:block absolute right-4 opacity-0 translate-x-4 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300 ease-out" 
-                    />
-                    <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">
-                      Partager
-                    </span>
+                    <Share2 size={20} className="flex-shrink-0" />
+                    <span className="hidden sm:inline">Partager</span>
                   </button>
                 </div>
               </div>
@@ -758,5 +844,13 @@ export default function SingleProduct() {
         <Footer />
       </div>
     </AnimatedPage>
+  );
+}
+
+export default function SingleProduct() {
+  return (
+    <Suspense fallback={<ProductSkeleton />}>
+      <SingleProductContent />
+    </Suspense>
   );
 }

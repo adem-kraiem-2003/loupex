@@ -1,8 +1,24 @@
 import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import {
+  validateSecurityMiddleware,
+  validateXSS,
+  getClientIP,
+  logSecurityEvent,
+  RATE_LIMITS,
+} from "../../lib/security-middleware";
+import { 
+  CategoryCreateSchema, 
+  validateData 
+} from "../../lib/validations-zod";
+import { 
+  successResponse, 
+  errorResponse, 
+  createdResponse 
+} from "../../lib/api-validation";
 
 // Modèle de catégorie
-export const CategoryModel = {
+const CATEGORY_TEMPLATE = {
   name: "",
   slug: "",
   description: "",
@@ -65,34 +81,53 @@ export async function GET(request) {
   }
 }
 
-// POST - Ajouter une nouvelle catégorie
+// POST - Ajouter une nouvelle catégorie (avec validation Zod + sécurité)
 export async function POST(request) {
   try {
     const body = await request.json();
+    const ip = getClientIP(request);
 
-    const {
-      name,
-      slug,
-      description = "",
-      image = "",
-      parentCategory = null,
-      featured = false,
-      order = 0
-    } = body;
+    // 🛡️ VALIDATION SÉCURITÉ
+    const securityCheck = await validateSecurityMiddleware(request, {
+      checkXSS: true,
+      checkCSRF: true,
+      checkRateLimit: true,
+      rateLimit: 'api',
+      logAttempts: true,
+    });
 
-    // Validation des champs obligatoires
-    if (!name) {
-      return NextResponse.json(
-        { error: "Le nom de la catégorie est obligatoire" },
-        { status: 400 }
+    if (!securityCheck.valid) {
+      return errorResponse(
+        securityCheck.error,
+        securityCheck.statusCode || 400,
+        securityCheck.details
       );
     }
 
+    // 🔐 Validation Zod - Valide la structure ET les types
+    const validation = validateData(CategoryCreateSchema, body);
+    if (!validation.valid) {
+      logSecurityEvent({
+        type: 'invalid_data',
+        ip,
+        endpoint: '/api/categories',
+        method: 'POST',
+        severity: 'warning',
+        details: { error: validation.error.message },
+      });
+      return errorResponse(
+        validation.error,
+        400,
+        validation.error.issues || validation.error.message
+      );
+    }
+
+    const validatedData = validation.data;
     const client = await clientPromise;
     const db = client.db("loupex");
 
     // Génération automatique du slug si non fourni
-    const generatedSlug = slug || name.toLowerCase()
+    const generatedSlug = validatedData.slug || validatedData.name.toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
       .replace(/\s+/g, '-')
       .trim();
@@ -103,22 +138,23 @@ export async function POST(request) {
     });
     
     if (existingCategory) {
-      return NextResponse.json(
-        { error: "Une catégorie avec ce slug existe déjà" },
-        { status: 400 }
+      return errorResponse(
+        'Conflit',
+        409,
+        'Une catégorie avec ce slug existe déjà'
       );
     }
 
     const newCategory = {
-      name,
+      name: validatedData.name,
       slug: generatedSlug,
-      description,
-      image,
-      parentCategory,
+      description: validatedData.description || "",
+      image: validatedData.image || "",
+      parentCategory: validatedData.parentCategory || null,
       subcategories: [],
       productCount: 0,
-      featured: Boolean(featured),
-      order: parseInt(order) || 0,
+      featured: Boolean(validatedData.featured),
+      order: validatedData.order || 0,
       isActive: true,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -127,30 +163,41 @@ export async function POST(request) {
     const result = await db.collection("categories").insertOne(newCategory);
 
     // Si c'est une sous-catégorie, mettre à jour la catégorie parent
-    if (parentCategory) {
+    if (validatedData.parentCategory) {
       await db.collection("categories").updateOne(
-        { name: parentCategory },
+        { name: validatedData.parentCategory },
         { 
-          $addToSet: { subcategories: name },
+          $addToSet: { subcategories: validatedData.name },
           $set: { updatedAt: new Date() }
         }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      message: "Catégorie ajoutée avec succès",
-      data: {
+    // 📋 Log succès
+    logSecurityEvent({
+      type: 'category_created',
+      ip,
+      endpoint: '/api/categories',
+      method: 'POST',
+      severity: 'info',
+      details: { categoryName: validatedData.name, slug: generatedSlug },
+    });
+
+    return createdResponse(
+      {
         insertedId: result.insertedId,
-        slug: generatedSlug
-      }
-    }, { status: 201 });
+        slug: generatedSlug,
+        ...newCategory
+      },
+      "Catégorie ajoutée avec succès"
+    );
 
   } catch (error) {
     console.error("Erreur POST /api/categories:", error);
-    return NextResponse.json(
-      { error: "Erreur lors de l'ajout de la catégorie" },
-      { status: 500 }
+    return errorResponse(
+      'Erreur serveur',
+      500,
+      error.message || "Erreur lors de l'ajout de la catégorie"
     );
   }
 }

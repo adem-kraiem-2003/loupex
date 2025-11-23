@@ -1,8 +1,100 @@
 import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import { 
+  ProductCreateSchema, 
+  validateData 
+} from "../../lib/validations-zod";
+import { 
+  successResponse, 
+  errorResponse, 
+  createdResponse,
+  unauthorizedResponse,
+  forbiddenResponse 
+} from "../../lib/api-validation";
+
+// Décode tous les formats d'encodage pour détecter les payloads cachés
+function decodeAllEncodings(str) {
+  if (!str) return str;
+  
+  let decoded = str;
+  let previousDecoded = '';
+  let iterations = 0;
+  const maxIterations = 10;
+  
+  // Boucler jusqu'à stabilisation (payload multi-encodé)
+  while (decoded !== previousDecoded && iterations < maxIterations) {
+    previousDecoded = decoded;
+    iterations++;
+    
+    // Décoder les entités HTML numériques décimales &#60; &#x3C;
+    decoded = decoded.replace(/&#(\d+);/g, (_, code) => {
+      try {
+        return String.fromCharCode(parseInt(code, 10));
+      } catch (e) {
+        return _;
+      }
+    });
+    
+    // Décoder les entités HTML numériques hexadécimales &#x3C;
+    decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => {
+      try {
+        return String.fromCharCode(parseInt(code, 16));
+      } catch (e) {
+        return _;
+      }
+    });
+    
+    // Décoder les entités HTML nommées
+    const htmlEntities = {
+      '&lt;': '<',
+      '&gt;': '>',
+      '&amp;': '&',
+      '&quot;': '"',
+      '&apos;': "'",
+      '&#039;': "'",
+      '&nbsp;': ' ',
+      '&equals;': '=',
+      '&colon;': ':',
+      '&slash;': '/',
+    };
+    
+    for (const [entity, char] of Object.entries(htmlEntities)) {
+      decoded = decoded.replace(new RegExp(entity, 'g'), char);
+    }
+    
+    // Décoder les échappements hexadécimaux JavaScript \xHH
+    decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (_, hex) => {
+      try {
+        return String.fromCharCode(parseInt(hex, 16));
+      } catch (e) {
+        return _;
+      }
+    });
+    
+    // Décoder les échappements Unicode \uHHHH
+    decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (_, code) => {
+      try {
+        return String.fromCharCode(parseInt(code, 16));
+      } catch (e) {
+        return _;
+      }
+    });
+    
+    // Décoder les échappements octaux \OOO
+    decoded = decoded.replace(/\\([0-7]{1,3})/g, (_, octal) => {
+      try {
+        return String.fromCharCode(parseInt(octal, 8));
+      } catch (e) {
+        return _;
+      }
+    });
+  }
+  
+  return decoded;
+}
 
 // Modèle de produit
-export const ProductModel = {
+const PRODUCT_TEMPLATE = {
   name: "",
   description: "",
   price: 0,
@@ -99,42 +191,42 @@ export async function GET(request) {
   }
 }
 
-// POST - Ajouter un nouveau produit
+// POST - Ajouter un nouveau produit avec validation Zod + XSS
 export async function POST(request) {
   try {
     const body = await request.json();
 
-    const {
-      name,
-      description,
-      price,
-      originalPrice,
-      category,
-      subcategory,
-      brand,
-      sizes = [],
-      colors = [],
-      images = [],
-      quantity = 0,
-      sku,
-      featured = false,
-      discount = 0,
-      tags = []
-    } = body;
-
-    // Validation des champs obligatoires
-    if (!name || !price || !category) {
-      return NextResponse.json(
-        { error: "Les champs nom, prix et catégorie sont obligatoires" },
-        { status: 400 }
+    // 🔐 Validation Zod - Valide la structure ET les types
+    const validation = validateData(ProductCreateSchema, body);
+    if (!validation.valid) {
+      return errorResponse(
+        validation.error,
+        400,
+        validation.error.issues || validation.error.message
       );
     }
 
-    // Validation du prix
-    if (price <= 0) {
-      return NextResponse.json(
-        { error: "Le prix doit être supérieur à 0" },
-        { status: 400 }
+    const validatedData = validation.data;
+
+    // ⚠️ IMPORTANT: Décoder APRÈS validation Zod pour attraper les encodages cachés
+    const decodedName = decodeAllEncodings(validatedData.name);
+    const decodedDescription = decodeAllEncodings(validatedData.description || '');
+
+    // Vérifier les caractères suspects dans le nom (DANS LA VERSION DÉCODÉE)
+    if (/<script|javascript:|on\w+=/i.test(decodedName)) {
+      return errorResponse(
+        'Validation XSS échouée',
+        400,
+        'Le nom contient du contenu suspect'
+      );
+    }
+
+    // Vérifier les scripts dans la description (DANS LA VERSION DÉCODÉE)
+    if (validatedData.description && /<script|javascript:|on\w+=/i.test(decodedDescription)) {
+      return errorResponse(
+        'Validation XSS échouée',
+        400,
+        'La description contient du contenu suspect'
       );
     }
 
@@ -142,44 +234,39 @@ export async function POST(request) {
     const db = client.db("loupex");
 
     // Génération automatique du SKU si non fourni
-    const generatedSku = sku || `${category.toUpperCase()}-${Date.now()}`;
+    const generatedSku = validatedData.sku || `${validatedData.category.toUpperCase()}-${Date.now()}`;
 
     // Vérification de l'unicité du SKU
     const existingProduct = await db.collection("products").findOne({ sku: generatedSku });
     if (existingProduct) {
-      return NextResponse.json(
-        { error: "Un produit avec ce SKU existe déjà" },
-        { status: 400 }
+      return errorResponse(
+        'Conflit',
+        409,
+        'Un produit avec ce SKU existe déjà'
       );
     }
 
     // Calcul du prix avec réduction
-    const finalPrice = discount > 0 ? price * (1 - discount / 100) : price;
-
-    // Traitement des couleurs - supporte le nouveau format "Nom:Hex"
-    const processedColors = Array.isArray(colors) ? colors : 
-      (typeof colors === 'string' ? colors.split(',').map(c => c.trim()).filter(c => c) : []);
-
-    // Traitement des tailles
-    const processedSizes = Array.isArray(sizes) ? sizes :
-      (typeof sizes === 'string' ? sizes.split(',').map(s => s.trim()).filter(s => s) : []);
+    const finalPrice = validatedData.discount > 0 
+      ? validatedData.price * (1 - validatedData.discount / 100) 
+      : validatedData.price;
 
     const newProduct = {
-      name,
-      description: description || "",
+      name: validatedData.name,
+      description: validatedData.description || "",
       price: finalPrice,
-      originalPrice: originalPrice || price,
-      category,
-      subcategory: subcategory || "",
-      brand: brand || "",
-      sizes: processedSizes,
-      colors: processedColors,
-      images: Array.isArray(images) ? images : [],
-      quantity: parseInt(quantity) || 0,
+      originalPrice: validatedData.originalPrice || validatedData.price,
+      category: validatedData.category,
+      subcategory: validatedData.subcategory || "",
+      brand: validatedData.brand || "",
+      sizes: validatedData.sizes || [],
+      colors: validatedData.colors || [],
+      images: validatedData.images || [],
+      stock: validatedData.stock || 0,
       sku: generatedSku,
-      featured: Boolean(featured),
-      discount: parseFloat(discount) || 0,
-      tags: Array.isArray(tags) ? tags : [],
+      featured: Boolean(validatedData.featured),
+      discount: validatedData.discount || 0,
+      tags: validatedData.tags || [],
       rating: 0,
       reviewsCount: 0,
       createdAt: new Date(),
@@ -188,20 +275,21 @@ export async function POST(request) {
 
     const result = await db.collection("products").insertOne(newProduct);
 
-    return NextResponse.json({
-      success: true,
-      message: "Produit ajouté avec succès",
-      data: {
+    return createdResponse(
+      {
         insertedId: result.insertedId,
-        sku: generatedSku
-      }
-    }, { status: 201 });
+        sku: generatedSku,
+        ...newProduct
+      },
+      "Produit ajouté avec succès"
+    );
 
   } catch (error) {
     console.error("Erreur POST /api/products:", error);
-    return NextResponse.json(
-      { error: "Erreur lors de l'ajout du produit" },
-      { status: 500 }
+    return errorResponse(
+      'Erreur serveur',
+      500,
+      error.message || "Erreur lors de l'ajout du produit"
     );
   }
 }

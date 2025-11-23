@@ -17,7 +17,6 @@ export default function SocialLinks({
   showDescription = false,
   className = ''
 }: SocialLinksProps) {
-  const isMobile = variant === 'mobile';
   const isFooter = variant === 'footer';
   const isCompact = variant === 'compact';
 

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ShoppingBag, Eye, Clock, CheckCircle2, XCircle, Package, AlertCircle } from 'lucide-react';
+import { ShoppingBag, Eye, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-
+import Image from 'next/image';
 interface OrderItem {
   id: string;
   title: string;
@@ -13,6 +13,7 @@ interface OrderItem {
   size: string;
   color: string;
   imageUrl: string;
+  image?: string; // <--- AJOUTER CE CHAMP POUR L'IMAGE SÉLECTIONNÉE
 }
 
 interface CustomerInfo {
@@ -276,17 +277,22 @@ export default function AdminOrders() {
                     <div className="space-y-4">
                       {selectedOrder.items.map((item, index) => (
                         <div key={index} className="flex items-center gap-4 bg-gray-50 rounded-lg p-4">
-                          <div className="h-16 w-16 flex-shrink-0">
-                            <img
-                              src={item.imageUrl}
+                          <div className="h-16 w-16 flex-shrink-0 relative">
+                            <Image
+                              src={item.image || item.imageUrl}
                               alt={item.title}
+                              fill
                               className="h-full w-full object-cover rounded-md"
+                              onError={(e) => {
+                                // Fallback si l'image n'existe pas
+                                (e.target as HTMLImageElement).src = '/api/placeholder/64/64';
+                              }}
                             />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-gray-900">{item.title}</p>
                             <p className="text-sm text-gray-500">
-                              Taille: {item.size} | Couleur: {item.color}
+                              Taille: {item.size || 'Non spécifiée'} | Image: {item.image ? '✓ Définie' : '✗ Non définie'}
                             </p>
                             <p className="text-sm text-gray-500">
                               {item.quantity} × {item.price.toFixed(2)} €

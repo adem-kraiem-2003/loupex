@@ -1,12 +1,42 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
-import { join } from 'path';
+import { NextResponse } from 'next/server';
 import { supabase } from '../../lib/supabase';
 import clientPromise from '../../lib/mongodb';
 import { ObjectId } from 'mongodb';
+import {
+  validateSecurityMiddleware,
+  getClientIP,
+  logSecurityEvent,
+  RATE_LIMITS,
+} from '../../lib/security-middleware.js';
 
 export async function POST(request) {
   try {
+    const ip = getClientIP(request);
+
+    // 🛡️ VALIDATION SÉCURITÉ (Rate limit strict pour upload)
+    const securityCheck = await validateSecurityMiddleware(request, {
+      checkXSS: false, // FormData, pas d'XSS classique
+      checkCSRF: true,
+      checkRateLimit: true,
+      rateLimit: 'upload',
+      logAttempts: true,
+    });
+
+    if (!securityCheck.valid) {
+      logSecurityEvent({
+        type: 'upload_blocked',
+        ip,
+        endpoint: '/api/upload',
+        method: 'POST',
+        severity: 'warning',
+        details: { reason: securityCheck.error },
+      });
+      return NextResponse.json(
+        { success: false, error: securityCheck.error },
+        { status: securityCheck.statusCode || 400 }
+      );
+    }
+
     const data = await request.formData();
     const file = data.get('file');
     const productId = data.get('productId'); // Ajout pour lier l'image à un produit
@@ -15,10 +45,18 @@ export async function POST(request) {
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
+      logSecurityEvent({
+        type: 'upload_invalid_type',
+        ip,
+        endpoint: '/api/upload',
+        method: 'POST',
+        severity: 'info',
+        details: { fileType: file.type },
+      });
       return NextResponse.json({ success: false, error: 'Type non autorisé' }, { status: 400 });
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 10 * 1024 * 1024) {
       return NextResponse.json({ success: false, error: 'Max 5MB' }, { status: 400 });
     }
 
@@ -127,8 +165,7 @@ export async function DELETE(request) {
       }, { status: 400 });
     }
 
-    const filePath = join(process.cwd(), 'public', 'uploads', 'products', fileName);
-    
+    // const filePath = join(process.cwd(), 'public', 'uploads', 'products', fileName);
     // Supprimer le fichier (vous pouvez utiliser fs.unlink ici)
     // await unlink(filePath);
 

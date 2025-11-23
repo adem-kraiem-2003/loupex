@@ -22,5 +22,7 @@ declare module 'next-auth/jwt' {
     role?: 'USER' | 'SUPER_ADMIN';
     firstName?: string;
     lastName?: string;
+    exp?: number; // Token expiration timestamp (seconds since epoch)
+    iat?: number; // Token issued at timestamp (seconds since epoch)
   }
 }

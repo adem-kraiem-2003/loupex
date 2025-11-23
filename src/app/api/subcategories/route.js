@@ -1,11 +1,33 @@
-import clientPromise from "../../../lib/mongodb";
+import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import {
+  validateSecurityMiddleware,
+  getClientIP,
+  logSecurityEvent,
+} from "../../lib/security-middleware.js";
 
 // GET - Récupérer toutes les sous-catégories de toutes les catégories
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const parentCategory = searchParams.get('parent');
+
+    // 🛡️ VALIDATION SÉCURITÉ (rate limit seulement)
+    const ip = getClientIP(request);
+    const securityCheck = await validateSecurityMiddleware(request, {
+      checkXSS: false, // GET params ne contiennent que des filtres simples
+      checkCSRF: false,
+      checkRateLimit: true,
+      rateLimit: 'api',
+      logAttempts: false,
+    });
+
+    if (!securityCheck.valid) {
+      return NextResponse.json(
+        { error: securityCheck.error },
+        { status: securityCheck.statusCode || 429 }
+      );
+    }
 
     const client = await clientPromise;
     const db = client.db("loupex");

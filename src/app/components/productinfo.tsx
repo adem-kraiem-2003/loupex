@@ -1,6 +1,6 @@
 // components/ProductDetails.tsx
 import React from "react";
-
+import FormattedDescription from "./FormattedDescription";
 interface Product {
   brand?: string;
   name: string;
@@ -39,10 +39,10 @@ export default function ProductDetails({ product }: { product: Product }) {
 
       {/* Description */}
       {product.description && (
-        <div className="space-y-3">
-          <h3 className="text-lg font-bold text-black">Description</h3>
-          <p className="text-black/80 leading-relaxed">{product.description}</p>
-        </div>
+        <FormattedDescription 
+                    text={product.description} 
+                    className="text-gray-600 leading-relaxed" 
+                />
       )}
     </div>
   );

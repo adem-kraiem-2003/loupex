@@ -10,7 +10,7 @@ import  HomeLoading  from "./loading";
 
 
 export default function HomePage() {
-  const { products, nouveautes, promotions, tendances, loading, error } = useProducts();
+  const { nouveautes, promotions, tendances, loading, error } = useProducts();
 
   if (loading) {
     return <HomeLoading />;
@@ -33,8 +33,9 @@ export default function HomePage() {
 
   return (
     <AnimatedPage>
-      
-        <Suspense fallback={<HomeLoading />}>
+        
+        <main>
+          <Suspense fallback={<HomeLoading />}>
           <HeroSection
             title="Bienvenue chez Loupex"
             title2="Bienvenue chez "
@@ -65,6 +66,9 @@ export default function HomePage() {
           </div>
         </Suspense>
       
+
+        </main>
+        
     </AnimatedPage>
   );
 }

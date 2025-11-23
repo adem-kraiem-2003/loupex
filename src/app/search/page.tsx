@@ -1,13 +1,16 @@
 // app/search/page.tsx  (ou pages/search.tsx)
 'use client';
 
-import React, { useEffect, useState } from 'react';
+export const dynamic = 'force-dynamic';
+
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '../components/shared/ProductCard'; // ajuste le chemin si besoin
 import Footer from '../components/Footer';
 import { Package } from 'lucide-react';
 import { generateProductTags, extractColorsFromProduct } from '../utils/productUtils'; // ajuste le chemin
 import AnimatedPage from '../components/AnimatedPage';
+import CategorySkeleton from '../components/CategorySkeleton';
 
 interface Product {
   _id: string;
@@ -24,7 +27,7 @@ interface Product {
   createdAt?: string;
 }
 
-export default function SearchResultsPage() {
+function SearchResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const query = searchParams?.get('q') ?? '';
@@ -73,7 +76,11 @@ export default function SearchResultsPage() {
   const clearSearch = () => {
     router.push('/home'); // ou router.back()
   };
-
+  if (loading) {
+      return (
+        <CategorySkeleton />
+      );
+    }
   return (
     <AnimatedPage>
     <div className="min-h-screen bg-gray-50">
@@ -110,8 +117,6 @@ export default function SearchResultsPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filtered.map(product => {
-              const imageUrl = product.images && product.images.length > 0 ? product.images[0].image : 'https://via.placeholder.com/400x400?text=No+Image';
-              const additionalImages = product.images && product.images.length > 1 ? product.images.slice(1).map(i => i.image) : [];
               const productTags = generateProductTags({ createdAt: product.createdAt, isPromotion: Boolean(product.originalPrice) });
               const availableColors = extractColorsFromProduct(product.colors);
               return (
@@ -138,5 +143,13 @@ export default function SearchResultsPage() {
       <Footer />
     </div>
     </AnimatedPage>
+  );
+}
+
+export default function SearchResultsPage() {
+  return (
+    <Suspense fallback={<CategorySkeleton />}>
+      <SearchResultsContent />
+    </Suspense>
   );
 }

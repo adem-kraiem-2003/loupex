@@ -34,8 +34,8 @@ export default function Footer() {
               <div className="mb-3 p-3 bg-white/20 rounded-full">
                 <RotateCcw size={24} className="text-white" />
               </div>
-              <h3 className="font-heading font-semibold text-white/90 mb-1">Retours Gratuits</h3>
-              <p className="font-body text-white/70 text-sm">30 jours pour changer d'avis</p>
+              <h3 className="font-heading font-semibold text-white/90 mb-1">Échange garanti sous 48h</h3>
+              <p className="font-body text-white/70 text-sm">Un délai de 48h pour réajuster votre choix</p>
             </div>
 
             {/* Support Client */}
@@ -127,7 +127,7 @@ export default function Footer() {
               </a>
               <span className="text-white/40">•</span>
               <a href="#" className="font-body hover:text-white transition-colors duration-200">
-                Conditions d'Utilisation
+                Conditions d&apos;Utilisation
               </a>
               <span className="text-white/40">•</span>
               <a href="#" className="font-body hover:text-white transition-colors duration-200">

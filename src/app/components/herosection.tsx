@@ -82,6 +82,7 @@ const SecondarySection = ({
         sizes={isDesktop ? "(min-width: 768px) 40vw, 100vw" : "100vw"}
         priority={false}
         quality={75}
+        loading="lazy"
       />
       <div className={`absolute inset-0 ${
         isDesktop 
@@ -116,8 +117,7 @@ export default function HeroSection({
   subtitle = "Découvrez notre collection exclusive de vêtements premium",
   primaryButtonText = "Découvrir la Collection",
   secondaryButtonText = "Nos Nouveautés",
-  primaryPath = '/collection',
-  secondaryPath = '#nouveautes'
+  primaryPath = '/collection'
 }: HeroSectionProps) {
   const router = useRouter();
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -214,6 +214,7 @@ export default function HeroSection({
                   priority
                   sizes="(min-width: 768px) 60vw, 100vw"
                   quality={85}
+                  loading="eager"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-transparent" />
               </div>
@@ -224,7 +225,8 @@ export default function HeroSection({
                   fill
                   className="object-cover"
                   sizes="(min-width: 768px) 60vw, 100vw"
-                  quality={85}
+                  quality={75}
+                  loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
               </div>
@@ -242,6 +244,7 @@ export default function HeroSection({
                   priority
                   sizes="100vw"
                   quality={85}
+                  loading="eager"
                 />
               </div>
               {MobileContent}

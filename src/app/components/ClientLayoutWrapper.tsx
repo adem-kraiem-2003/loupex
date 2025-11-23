@@ -3,8 +3,6 @@
 import { usePathname } from 'next/navigation';
 import Header from './header';
 
-const hideHeaderForPaths = ['/admin', '/admin/products', '/admin/orders', '/admin/users', '/admin/settings'];
-
 export default function ClientLayoutWrapper({
   children,
 }: {

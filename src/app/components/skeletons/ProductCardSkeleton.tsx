@@ -9,7 +9,7 @@ export function ProductCardSkeleton() {
         <Skeleton className="h-5 w-2/3" />
         <Skeleton className="h-4 w-1/2" />
         <div className="flex gap-2">
-          <Skeleton className="h-4 w-4 rounded-full" count={4} />
+          <Skeleton className="h-4 w-4 rounded-full"/>
         </div>
         <Skeleton className="h-10 w-full" />
       </div>

@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Check, Eye, ShoppingCart, Heart, Share2 } from 'lucide-react'; // Ajout de ShoppingCart, Heart, Share2
+import { X, Eye, ShoppingCart } from 'lucide-react';
+import Image from 'next/image';
+import ImageShimmer from '../ImageShimmer';
 
 interface ProductSelectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  productId: string;
   productName: string;
   productImage: string;
   availableSizes?: string[];
@@ -18,7 +19,6 @@ interface ProductSelectionModalProps {
 export default function ProductSelectionModal({
   isOpen,
   onClose,
-  productId,
   productName,
   productImage,
   availableSizes,
@@ -35,6 +35,7 @@ export default function ProductSelectionModal({
   // Utiliser le code hex pour la couleur sélectionnée pour la cohérence
   
   const [selectedColor, setSelectedColor] = useState<{ name: string; hex: string } | undefined>(undefined);
+  const [isImageLoading, setIsImageLoading] = useState(true);
 
   // Gérer l'échappement et le focus
   useEffect(() => {
@@ -119,11 +120,23 @@ export default function ProductSelectionModal({
         <div className="p-6 space-y-6">
           {/* Product Info */}
           <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
-            <img
-              src={productImage}
-              alt={productName}
-              className="w-20 h-20 object-contain rounded-lg bg-white"
-            />
+            <div className="relative w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg bg-white">
+              {isImageLoading && <ImageShimmer className="rounded-lg" />}
+              <Image
+                src={productImage}
+                alt={productName}
+                width={80}
+                height={80}
+                sizes="80px"
+                loading="lazy"
+                quality={75}
+                className={`w-full h-full object-contain transition-opacity duration-300 ${
+                  isImageLoading ? 'opacity-0' : 'opacity-100'
+                }`}
+                onLoad={() => setIsImageLoading(false)}
+                onError={() => setIsImageLoading(false)}
+              />
+            </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-gray-900 line-clamp-2">
                 {productName}
