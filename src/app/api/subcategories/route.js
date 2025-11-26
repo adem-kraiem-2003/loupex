@@ -2,8 +2,6 @@ import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
 import {
   validateSecurityMiddleware,
-  getClientIP,
-  logSecurityEvent,
 } from "../../lib/security-middleware.js";
 
 // GET - Récupérer toutes les sous-catégories de toutes les catégories
@@ -13,7 +11,6 @@ export async function GET(request) {
     const parentCategory = searchParams.get('parent');
 
     // 🛡️ VALIDATION SÉCURITÉ (rate limit seulement)
-    const ip = getClientIP(request);
     const securityCheck = await validateSecurityMiddleware(request, {
       checkXSS: false, // GET params ne contiennent que des filtres simples
       checkCSRF: false,

@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import clientPromise from "../../lib/mongodb";
 import {
   validateSecurityMiddleware,
-  validateXSS,
   getClientIP,
   logSecurityEvent,
 } from "../../lib/security-middleware";
@@ -11,33 +10,9 @@ import {
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
-
-// Modèle de commande
-const ORDER_TEMPLATE = {
-  customerInfo: {
-    nom: "",
-    prenom: "",
-    telephone: "",
-    adresse: ""
-  },
-  items: [{
-    id: "",
-    title: "",
-    price: 0,
-    quantity: 0,
-    size: "",
-    color: "",
-    imageUrl: ""
-  }],
-  totalAmount: 0,
-  status: "confirmed",
-  createdAt: new Date(),
-  updatedAt: new Date()
-};
 
 export async function POST(request) {
   try {
