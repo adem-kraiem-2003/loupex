@@ -2,36 +2,17 @@ import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
 import {
   validateSecurityMiddleware,
-  validateXSS,
   getClientIP,
   logSecurityEvent,
-  RATE_LIMITS,
 } from "../../lib/security-middleware";
 import { 
   CategoryCreateSchema, 
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
-
-// Modèle de catégorie
-const CATEGORY_TEMPLATE = {
-  name: "",
-  slug: "",
-  description: "",
-  image: "",
-  parentCategory: null,
-  subcategories: [],
-  productCount: 0,
-  featured: false,
-  order: 0,
-  isActive: true,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
 
 // GET - Récupérer toutes les catégories
 export async function GET(request) {

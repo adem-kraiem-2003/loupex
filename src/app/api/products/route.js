@@ -5,11 +5,8 @@ import {
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
   createdResponse,
-  unauthorizedResponse,
-  forbiddenResponse 
 } from "../../lib/api-validation";
 
 // Décode tous les formats d'encodage pour détecter les payloads cachés
@@ -27,20 +24,20 @@ function decodeAllEncodings(str) {
     iterations++;
     
     // Décoder les entités HTML numériques décimales &#60; &#x3C;
-    decoded = decoded.replace(/&#(\d+);/g, (_, code) => {
+    decoded = decoded.replace(/&#(\d+);/g, (match, code) => {
       try {
         return String.fromCharCode(parseInt(code, 10));
-      } catch (e) {
-        return _;
+      } catch {
+        return match;
       }
     });
     
     // Décoder les entités HTML numériques hexadécimales &#x3C;
-    decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => {
+    decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (match, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
-        return _;
+      } catch {
+        return match;
       }
     });
     
@@ -63,58 +60,35 @@ function decodeAllEncodings(str) {
     }
     
     // Décoder les échappements hexadécimaux JavaScript \xHH
-    decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (_, hex) => {
+    decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (match, hex) => {
       try {
         return String.fromCharCode(parseInt(hex, 16));
-      } catch (e) {
-        return _;
+      } catch {
+        return match;
       }
     });
     
     // Décoder les échappements Unicode \uHHHH
-    decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (_, code) => {
+    decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (match, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
-        return _;
+      } catch {
+        return match;
       }
     });
     
     // Décoder les échappements octaux \OOO
-    decoded = decoded.replace(/\\([0-7]{1,3})/g, (_, octal) => {
+    decoded = decoded.replace(/\\([0-7]{1,3})/g, (match, octal) => {
       try {
         return String.fromCharCode(parseInt(octal, 8));
-      } catch (e) {
-        return _;
+      } catch {
+        return match;
       }
     });
   }
   
   return decoded;
 }
-
-// Modèle de produit
-const PRODUCT_TEMPLATE = {
-  name: "",
-  description: "",
-  price: 0,
-  originalPrice: 0,
-  category: "",
-  subcategory: "",
-  brand: "",
-  size: [],
-  color: [],
-  images: [],
-  stock: 0,
-  sku: "",
-  featured: false,
-  discount: 0,
-  tags: [],
-  rating: 0,
-  reviewsCount: 0,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
 
 // GET - Récupérer tous les produits ou avec filtres
 export async function GET(request) {

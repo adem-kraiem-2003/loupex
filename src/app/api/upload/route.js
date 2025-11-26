@@ -6,7 +6,6 @@ import {
   validateSecurityMiddleware,
   getClientIP,
   logSecurityEvent,
-  RATE_LIMITS,
 } from '../../lib/security-middleware.js';
 
 export async function POST(request) {
