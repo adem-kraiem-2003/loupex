@@ -30,6 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# build logs
+build.log
+build_error.log
+build_output.txt
+build_result.log
+*.log
+
 # env files (can opt-in for committing if needed)
 .env*
 
