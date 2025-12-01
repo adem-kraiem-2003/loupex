@@ -236,20 +236,6 @@ function SingleProductContent() {
     product ? isFavorite(product._id) : false, [product, isFavorite]);
 
   // ✅ P2: useCallback pour handlers stables (évite re-renders enfants)
-  const handleAddToFavorites = useCallback(() => {
-    if (!product) return;
-    if (isProductFavorite) {
-      removeFromFavorites(product._id);
-    } else {
-      addToFavorites({
-        id: product._id,
-        title: product.name,
-        imageUrl: product.images[0]?.image || '',
-        price: product.price,
-      });
-    }
-  }, [product, isProductFavorite, removeFromFavorites, addToFavorites]);
-
   const handleAddToCart = useCallback(() => {
     if (!product) return;
     addToCart({
@@ -346,9 +332,8 @@ function SingleProductContent() {
                 />
 
                 <ProductActions
+                  productId={product._id}
                   productName={product.name}
-                  isFavorite={isProductFavorite}
-                  onToggleFavorite={handleAddToFavorites}
                 />
               </div>
             </div>

@@ -2,18 +2,32 @@
 
 import { Heart, Share2 } from 'lucide-react';
 import { logger } from '@/app/lib/logger';
+import { useFav } from '@/app/hooks/useFav';
 
 interface ProductActionsProps {
+  productId: string;
   productName: string;
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
 }
 
 export default function ProductActions({
+  productId,
   productName,
-  isFavorite,
-  onToggleFavorite,
 }: ProductActionsProps) {
+  const { isFavorite, addToFavorites, removeFromFavorites } = useFav();
+  const isCurrentFavorite = isFavorite(productId);
+
+  const handleToggleFavorite = () => {
+    if (isCurrentFavorite) {
+      removeFromFavorites(productId);
+    } else {
+      addToFavorites({
+        id: productId,
+        title: productName,
+        imageUrl: '',
+        price: 0,
+      });
+    }
+  };
   
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -85,19 +99,19 @@ export default function ProductActions({
   return (
     <div className="grid grid-cols-2 gap-3">
       <button
-        onClick={onToggleFavorite}
+        onClick={handleToggleFavorite}
         className={`w-full py-3 px-4 rounded-lg font-medium border-2 transition-all duration-300 flex items-center justify-center gap-2 active:scale-95
           ${
-            isFavorite
+            isCurrentFavorite
               ? 'bg-red-500 border-red-500 text-white'
               : 'bg-white border-black text-black hover:bg-black hover:text-white'
           }`}
       >
         <Heart
           size={18}
-          className={isFavorite ? 'fill-white stroke-white' : 'stroke-black'}
+          className={isCurrentFavorite ? 'fill-white stroke-white' : 'stroke-black'}
         />
-        {isFavorite ? 'Retirer' : 'Favoris'}
+        {isCurrentFavorite ? 'Retirer' : 'Favoris'}
       </button>
 
       <button
