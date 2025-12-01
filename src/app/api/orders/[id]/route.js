@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import clientPromise from "../../../lib/mongodb";
 import { ObjectId } from 'mongodb';
+import { logger } from "../../../lib/logger";
 
 // Mettre à jour le statut d'une commande
 export async function PUT(request, { params }) {
@@ -40,7 +41,7 @@ export async function PUT(request, { params }) {
     });
 
   } catch (error) {
-    console.error('Erreur lors de la mise à jour de la commande:', error);
+    logger.error('PUT /api/orders/[id] failed', error, '[Orders]');
     return NextResponse.json(
       { error: 'Erreur lors de la mise à jour de la commande' },
       { status: 500 }
@@ -70,7 +71,7 @@ export async function DELETE(request, { params }) {
     });
 
   } catch (error) {
-    console.error('Erreur lors de la suppression de la commande:', error);
+    logger.error('DELETE /api/orders/[id] failed', error, '[Orders]');
     return NextResponse.json(
       { error: 'Erreur lors de la suppression de la commande' },
       { status: 500 }

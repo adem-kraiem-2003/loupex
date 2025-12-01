@@ -8,7 +8,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../../../lib/auth';
 import { NextResponse } from 'next/server';
 
-export async function GET(_req: Request) {
+export async function GET() {
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json(
       { error: 'Not available in production' },
@@ -27,7 +27,7 @@ export async function GET(_req: Request) {
     }
 
     const now = Math.floor(Date.now() / 1000);
-    const tokenExp = (session.user as any)?.tokenExp;
+    const tokenExp = (session.user as { tokenExp?: number })?.tokenExp;
     const timeLeft = tokenExp ? tokenExp - now : 0;
 
     return NextResponse.json({
@@ -49,7 +49,7 @@ export async function GET(_req: Request) {
           ? '❌ Token expiré - Devrait être rejeté'
           : `✅ Token valide - ${timeLeft}s restantes`,
         expectedBehavior: session.user?.role === 'SUPER_ADMIN'
-          ? 'Devrait expirer exactement à ' + new Date(tokenExp * 1000).toISOString()
+          ? 'Devrait expirer exactement à ' + (tokenExp ? new Date(tokenExp * 1000).toISOString() : 'N/A')
           : 'Role USER - Pas de restriction 15 min'
       }
     });

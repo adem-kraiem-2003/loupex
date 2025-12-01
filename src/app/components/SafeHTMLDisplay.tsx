@@ -8,6 +8,14 @@ interface SafeHTMLDisplayProps {
   as?: 'div' | 'p' | 'article' | 'section';
 }
 
+interface DOMPurifyAPI {
+  sanitize: (dirty: string, config?: unknown) => string;
+}
+
+interface WindowWithDOMPurify extends Window {
+  DOMPurify?: DOMPurifyAPI;
+}
+
 /**
  * Composant qui affiche du HTML de manière sûre en supprimant les scripts
  * Utilise DOMPurify si disponible, sinon une sanitization basique
@@ -31,8 +39,10 @@ const SafeHTMLDisplay: React.FC<SafeHTMLDisplayProps> = ({
 
     // Essayer d'utiliser DOMPurify si disponible
     try {
-      if (typeof window !== 'undefined' && (window as any).DOMPurify) {
-        clean = (window as any).DOMPurify.sanitize(clean, {
+      const win = window as WindowWithDOMPurify;
+      if (typeof win !== 'undefined' && win.DOMPurify) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        clean = (win.DOMPurify as any).sanitize(clean, {
           ALLOWED_TAGS: ['b', 'i', 'strong', 'em', 'p', 'br', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'a'],
           ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'class'],
         });

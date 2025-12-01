@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logger } from './logger';
 
 // ============================================================================
 // TYPES
@@ -34,7 +35,7 @@ export async function validateRequest(
   options: ValidateRequestOptions
 ): Promise<{
   valid: boolean;
-  data?: any;
+  data?: Record<string, unknown>;
   error?: string;
   statusCode?: number;
 }> {
@@ -61,7 +62,7 @@ export async function validateRequest(
     }
 
     // Parser le body si JSON
-    let body: any = null;
+    let body: Record<string, unknown> | null = null;
     if (
       request.method !== 'GET' &&
       request.method !== 'DELETE'
@@ -80,7 +81,7 @@ export async function validateRequest(
     // Valider avec Zod si schéma fourni
     if (options.schema && body) {
       try {
-        const validated = options.schema.parse(body);
+        const validated = options.schema.parse(body) as Record<string, unknown>;
         return { valid: true, data: validated };
       } catch (err) {
         if (err instanceof z.ZodError) {
@@ -100,9 +101,9 @@ export async function validateRequest(
       }
     }
 
-    return { valid: true, data: body };
+    return { valid: true, data: body ?? undefined };
   } catch (error) {
-    console.error('Erreur lors de la validation:', error);
+    logger.error('Validation error', error, '[Validation]');
     return {
       valid: false,
       error: 'Erreur interne du serveur',
@@ -112,6 +113,17 @@ export async function validateRequest(
 }
 
 // ============================================================================
+// CORS HEADERS
+// ============================================================================
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, PUT, DELETE',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Max-Age': '86400',
+};
+
+// ============================================================================
 // API RESPONSE HELPERS
 // ============================================================================
 
@@ -119,7 +131,7 @@ export async function validateRequest(
  * Réponse succès
  */
 export function successResponse(
-  data: any,
+  data: Record<string, unknown> | unknown[],
   statusCode = 200,
   message?: string
 ) {
@@ -130,7 +142,7 @@ export function successResponse(
       data,
       timestamp: new Date().toISOString(),
     },
-    { status: statusCode }
+    { status: statusCode, headers: corsHeaders }
   );
 }
 
@@ -140,7 +152,7 @@ export function successResponse(
 export function errorResponse(
   error: string,
   statusCode = 400,
-  details?: any
+  details?: Record<string, unknown>
 ) {
   return NextResponse.json(
     {
@@ -149,14 +161,14 @@ export function errorResponse(
       details,
       timestamp: new Date().toISOString(),
     },
-    { status: statusCode }
+    { status: statusCode, headers: corsHeaders }
   );
 }
 
 /**
  * Réponse créé (201)
  */
-export function createdResponse(data: any, message?: string) {
+export function createdResponse(data: Record<string, unknown> | unknown[], message?: string) {
   return NextResponse.json(
     {
       success: true,
@@ -164,7 +176,7 @@ export function createdResponse(data: any, message?: string) {
       data,
       timestamp: new Date().toISOString(),
     },
-    { status: 201 }
+    { status: 201, headers: corsHeaders }
   );
 }
 

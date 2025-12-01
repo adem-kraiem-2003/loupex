@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../lib/supabase';
 import clientPromise from '../../lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { logger } from '../../lib/logger';
 import {
   validateSecurityMiddleware,
   getClientIP,
   logSecurityEvent,
-  RATE_LIMITS,
 } from '../../lib/security-middleware.js';
 
 export async function POST(request) {
@@ -76,7 +76,7 @@ export async function POST(request) {
       });
 
     if (uploadError) {
-      console.error('Erreur Supabase:', uploadError);
+      logger.error('Upload Supabase error', uploadError, '[Upload]');
       throw uploadError;
     }
 
@@ -87,8 +87,10 @@ export async function POST(request) {
       .getPublicUrl(fileName);
 
     // Log pour debug détaillé
-    console.log('Upload Data:', uploadData);
-    console.log('Supabase publicUrl:', publicUrl);
+    logger.debug('Upload successful', {
+      uploadData,
+      publicUrl: publicUrl?.publicUrl
+    }, '[Upload]');
 
     // Fallback si publicUrl est undefined ou vide
     let imageUrl = publicUrl && publicUrl.publicUrl ? publicUrl.publicUrl : '';
@@ -99,14 +101,14 @@ export async function POST(request) {
     }
 
     // Debug des URLs et configurations
-    console.log('URL finale:', {
+    logger.debug('Final upload URL', {
       url: imageUrl,
       decomposed: {
         base: process.env.NEXT_PUBLIC_SUPABASE_URL,
         bucket: 'images',
         filename: fileName
       }
-    });
+    }, '[Upload]');
 
     // Sauvegarder l'URL dans MongoDB
     const client = await clientPromise;
@@ -127,12 +129,12 @@ export async function POST(request) {
           }
         }
       );
-      console.log('Résultat updateOne MongoDB:', updateResult);
+      logger.debug('MongoDB updateOne result', updateResult, '[Upload]');
       if (updateResult.matchedCount === 0) {
-        console.warn('Aucun produit trouvé avec cet _id:', productId);
+        logger.warn('No product found with _id', { productId }, '[Upload]');
       }
       if (updateResult.modifiedCount === 0) {
-        console.warn('Le champ images n’a pas été modifié pour le produit:', productId);
+        logger.warn('Images field not modified', { productId }, '[Upload]');
       }
     }
 
@@ -147,7 +149,7 @@ export async function POST(request) {
     });
 
   } catch (error) {
-    console.error('Erreur upload:', error);
+    logger.error('Upload failed', error, '[Upload]');
     return NextResponse.json({ success: false, error: 'Upload échoué' }, { status: 500 });
   }
 }
@@ -175,7 +177,7 @@ export async function DELETE(request) {
     });
 
   } catch (error) {
-    console.error('Erreur suppression:', error);
+    logger.error('File deletion failed', error, '[Upload]');
     return NextResponse.json({ 
       success: false, 
       error: 'Erreur lors de la suppression du fichier' 

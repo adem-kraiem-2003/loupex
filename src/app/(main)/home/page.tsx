@@ -5,12 +5,12 @@ import { Suspense } from "react";
 import { useProducts } from "../../hooks/useProducts";
 import AnimatedPage from "../../components/AnimatedPage";
 import HeroSection from "../../components/herosection";
-import ProductScrollSection from "../../components/shared/ProductScrollSection";
+import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import  HomeLoading  from "./loading";
 
 
 export default function HomePage() {
-  const { nouveautes, promotions, tendances, loading, error } = useProducts();
+  const { nouveautes, promotions, vrVente, loading, error } = useProducts();
 
   if (loading) {
     return <HomeLoading />;
@@ -45,20 +45,20 @@ export default function HomePage() {
           />
 
           <div className="container mx-auto px-4">
-            <ProductScrollSection
+            <DynamicProductScrollSection
               id="nouveautes"
               title="Nouveautés"
               products={nouveautes}
               className="mb-12"
             />
 
-            <ProductScrollSection
-              title="Tendances"
-              products={tendances}
+            <DynamicProductScrollSection
+              title="Top Ventes"
+              products={vrVente}
               className="mb-12"
             />
 
-            <ProductScrollSection
+            <DynamicProductScrollSection
               title="Promotions"
               products={promotions}
               className="mb-12"

@@ -1,9 +1,8 @@
 import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import { logger } from "../../lib/logger";
 import {
   validateSecurityMiddleware,
-  getClientIP,
-  logSecurityEvent,
 } from "../../lib/security-middleware.js";
 
 // GET - Récupérer toutes les sous-catégories de toutes les catégories
@@ -12,8 +11,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const parentCategory = searchParams.get('parent');
 
-    // 🛡️ VALIDATION SÉCURITÉ (rate limit seulement)
-    const ip = getClientIP(request);
+    // 💡 VALIDATION SÉCURITÉ (rate limit seulement)
     const securityCheck = await validateSecurityMiddleware(request, {
       checkXSS: false, // GET params ne contiennent que des filtres simples
       checkCSRF: false,
@@ -79,7 +77,7 @@ export async function GET(request) {
     });
 
   } catch (error) {
-    console.error("Erreur GET /api/subcategories:", error);
+    logger.error('GET /api/subcategories failed', error, '[Subcategories]');
     return NextResponse.json(
       { error: "Erreur lors de la récupération des sous-catégories" },
       { status: 500 }

@@ -53,10 +53,10 @@ async function getCategories() {
     
     if (!data.success) return [];
     
-    const flatCategories: any[] = [];
-    data.data.forEach((category: any) => {
+    const flatCategories: Array<{ _id: string; name: string }> = [];
+    data.data.forEach((category: { _id: string; name: string; subcategories?: string[] }) => {
       flatCategories.push({ _id: category._id, name: category.name });
-      if (category.subcategories?.length > 0) {
+      if (category.subcategories && category.subcategories.length > 0) {
         category.subcategories.forEach((subcat: string) => {
           flatCategories.push({
             _id: `${category._id}-${subcat}`,

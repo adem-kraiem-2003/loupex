@@ -1,20 +1,28 @@
-// /pages/collection.tsx ou app/collection/page.tsx
-
 'use client';
 
-import CategoryPage from '../components/CategoryPage/CategoryPage';
+import { Suspense } from 'react';
+import dynamic from 'next/dynamic';
+import CategorySkeleton from '../components/CategorySkeleton';
+
+// Code-splitting: charger le composant lourd de manière lazy
+const CategoryPage = dynamic(() => import('../components/CategoryPage/CategoryPage'), {
+  loading: () => <CategorySkeleton />,
+  ssr: true
+});
 
 export default function CollectionPage() {
   return (
-    <CategoryPage
-      title="Toute la Collection"
-      categoryFilters={[]}
-      maxPrice={10000} // Définissez une valeur maximale de prix élevée ou adaptée
-      showSizes={true}
-      showColors={true}
-      showBrands={true}
-      sizeLabel="Tailles"
-      emptyMessage="Aucun produit n'est disponible dans la collection."
-    />
+    <Suspense fallback={<CategorySkeleton />}>
+      <CategoryPage
+        title="Toute la Collection"
+        categoryFilters={[]}
+        maxPrice={10000}
+        showSizes={true}
+        showColors={true}
+        showBrands={true}
+        sizeLabel="Tailles"
+        emptyMessage="Aucun produit n'est disponible dans la collection."
+      />
+    </Suspense>
   );
 }

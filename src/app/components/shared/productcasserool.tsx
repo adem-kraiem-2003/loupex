@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import Image from 'next/image';
+import React, { useState, useCallback, useMemo, useEffect, memo } from 'react';
+import OptimizedImage from '../OptimizedImage';
 import ImageShimmer from '../ImageShimmer';
 
 interface ProductCarouselProps {
@@ -11,16 +11,18 @@ interface ProductCarouselProps {
   hasPromotion?: boolean;
   discountPercentage?: number;
   stockStatus?: 'in-stock' | 'out-of-stock';
+  priority?: boolean; // Pour LCP - charger en priorité
 }
 
-function ProductCarousel({ 
+const ProductCarousel = memo(function ProductCarousel({ 
   images, 
   productTitle, 
   className = '',
   isNew = false,
   hasPromotion = false,
   discountPercentage = 0,
-  stockStatus = 'in-stock'
+  stockStatus = 'in-stock',
+  priority = false
 }: ProductCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imageErrors, setImageErrors] = useState<Set<number>>(new Set());
@@ -110,14 +112,14 @@ function ProductCarousel({
                 <span className="text-gray-400 text-sm">Image non disponible</span>
               </div>
             ) : (
-              <Image
+              <OptimizedImage
                 src={img}
                 alt={`${productTitle} - Image ${idx + 1}`}
                 fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                priority={idx === 0}
-                loading={idx === 0 ? "eager" : "lazy"}
-                quality={75}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
+                priority={priority && idx === 0}
+                loading={priority && idx === 0 ? 'eager' : 'lazy'}
+                quality={60}
                 className={`w-full h-full object-contain p-4 transition-opacity duration-300 ${
                   isImageLoading && idx === currentIndex ? 'opacity-0' : 'opacity-100'
                 }`}
@@ -135,13 +137,14 @@ function ProductCarousel({
         // Mode image unique
         <>
           {isImageLoading && <ImageShimmer className="absolute inset-0" />}
-          <Image
+          <OptimizedImage
             src={validImages[0] || '/placeholder-product.png'}
             alt={productTitle}
             fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            loading="lazy"
-            quality={75}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
+            priority={priority}
+            loading={priority ? 'eager' : 'lazy'}
+            quality={60}
             className={`w-full h-full object-contain p-4 transition-opacity duration-300 ${
               isImageLoading ? 'opacity-0' : 'opacity-100'
             }`}
@@ -216,6 +219,8 @@ function ProductCarousel({
       `}</style>
     </div>
   );
-}
+});
+
+ProductCarousel.displayName = 'ProductCarousel';
 
 export default ProductCarousel;

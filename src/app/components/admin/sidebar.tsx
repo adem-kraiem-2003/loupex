@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Package, BarChart2, Users, ShoppingBag, Settings, LogOut } from 'lucide-react';
+import OptimizedImage from '../OptimizedImage';
+import { Package, BarChart2, Users, ShoppingBag, Settings, LogOut, Star } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 
@@ -16,6 +17,11 @@ const menuItems = [
     name: 'Produits',
     icon: Package,
     href: '/admin/products',
+  },
+  {
+    name: 'Top Ventes',
+    icon: Star,
+    href: '/admin/vrvente',
   },
   {
     name: 'Commandes',
@@ -43,7 +49,15 @@ export default function AdminSidebar() {
         {/* Logo */}
         <div className="p-6 border-b border-gray-200">
           <Link href="/home" className="flex items-center">
-            <img src="/56.png" alt="Loupex Logo" className="h-8 w-auto" />
+            <OptimizedImage 
+              src="/56.png" 
+              alt="Loupex Logo" 
+              width={32} 
+              height={32}
+              sizes="32px"
+              quality={90}
+              priority={true}
+            />
             <span className="ml-3 text-lg font-semibold text-gray-900">Admin</span>
           </Link>
         </div>

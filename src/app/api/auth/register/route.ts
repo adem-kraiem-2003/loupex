@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import clientPromise from "../../../lib/mongodb"
+import { logger } from "../../../lib/logger"
 
 export async function POST(req: Request) {
   try {
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
       { status: 201 }
     )
   } catch (error) {
-    console.error("Erreur lors de l'enregistrement:", error)
+    logger.error('Registration error', error, '[Auth]')
     return NextResponse.json(
       { message: "Erreur lors de la création du compte" },
       { status: 500 }

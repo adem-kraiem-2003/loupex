@@ -1,4 +1,4 @@
-'use client';
+
 
 import CategoryPage from '../../components/CategoryPage/CategoryPage';
 

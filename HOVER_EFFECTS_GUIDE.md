@@ -1,12 +1,4 @@
-2. Sécurité - Headers & CORS
- Configurer security headers dans next.config.js
- Configurer CORS strict dans middleware.ts
- Tester: npm run build sans erreurs
-3. Sécurité - Backend Validation
- Installer Zod: npm install zod
- Créer lib/validations.ts avec schemas
- Refactoriser les API routes pour valider l'input
- Ajouter permission checks partout
+
 4. Nettoyage - Debug Logs
  Supprimer/remplacer tous les console.log (50+ occurrences)
  Créer lib/logger.ts professionnel

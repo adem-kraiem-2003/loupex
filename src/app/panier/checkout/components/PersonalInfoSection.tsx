@@ -83,6 +83,31 @@ export default function PersonalInfoSection({
         </div>
         {errors.telephone && <p className="text-red-500 text-xs mt-1">{errors.telephone}</p>}
       </div>
+
+      <div className="mt-4">
+        <label className="block mb-2 font-medium text-gray-700 text-sm">
+          Confirmer le numéro de téléphone *
+        </label>
+        <div className="flex">
+          <span className="inline-flex items-center px-4 rounded-l-xl border border-r-0 
+            border-gray-300 bg-gray-50 text-gray-600 font-medium">
+            +216
+          </span>
+          <input
+            type="tel"
+            name="telephoneConfirm"
+            value={form.telephoneConfirm}
+            onChange={onChange}
+            required
+            disabled={isLoading}
+            placeholder="12345678"
+            className={`w-full border ${errors.telephoneConfirm ? 'border-red-500' : 'border-gray-300'} 
+              rounded-r-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-gray-900 
+              focus:border-transparent transition-all ${isLoading ? 'bg-gray-100' : ''}`}
+          />
+        </div>
+        {errors.telephoneConfirm && <p className="text-red-500 text-xs mt-1">{errors.telephoneConfirm}</p>}
+      </div>
     </div>
   );
 }

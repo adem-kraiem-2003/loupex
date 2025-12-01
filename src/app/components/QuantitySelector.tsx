@@ -1,5 +1,5 @@
 'use client';
-import { useState } from "react";
+import { useState, useCallback, memo } from "react";
 import { Plus, Minus } from "lucide-react";
 
 interface QuantitySelectorProps {
@@ -7,23 +7,28 @@ interface QuantitySelectorProps {
   onQuantityChange: (newQuantity: number) => void;
 }
 
-export default function QuantitySelector({
+function QuantitySelector({
   initialQuantity = 1,
   onQuantityChange,
 }: QuantitySelectorProps) {
   const [quantity, setQuantity] = useState(initialQuantity);
 
-  const handleIncrement = () => {
-    const newQuantity = quantity + 1;
-    setQuantity(newQuantity);
-    onQuantityChange(newQuantity);
-  };
+  // ✅ useCallback pour éviter re-création des handlers
+  const handleIncrement = useCallback(() => {
+    setQuantity(prev => {
+      const newQty = prev + 1;
+      onQuantityChange(newQty);
+      return newQty;
+    });
+  }, [onQuantityChange]);
 
-  const handleDecrement = () => {
-    const newQuantity = Math.max(1, quantity - 1);
-    setQuantity(newQuantity);
-    onQuantityChange(newQuantity);
-  };
+  const handleDecrement = useCallback(() => {
+    setQuantity(prev => {
+      const newQty = Math.max(1, prev - 1);
+      onQuantityChange(newQty);
+      return newQty;
+    });
+  }, [onQuantityChange]);
 
   return (
     <div className="flex items-center w-fit border border-black rounded-lg overflow-hidden">
@@ -51,3 +56,6 @@ export default function QuantitySelector({
     </div>
   );
 }
+
+// ✅ memo pour éviter re-render si props identiques
+export default memo(QuantitySelector);

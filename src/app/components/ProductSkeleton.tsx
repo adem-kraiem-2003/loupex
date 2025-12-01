@@ -101,7 +101,7 @@ export const ProductSkeleton = memo(() => {
                 <div className="w-full">
                   <div className="flex justify-center">
                     <div className="flex gap-3 px-4 justify-center max-w-fit flex-wrap">
-                      {[...Array(4)].map((_, i) => (
+                      {[...Array(3)].map((_, i) => (
                         <Skeleton
                           key={i}
                           className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 aspect-square border-2 rounded-lg overflow-hidden relative"

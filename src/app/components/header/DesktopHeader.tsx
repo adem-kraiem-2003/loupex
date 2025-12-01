@@ -1,13 +1,12 @@
 'use client';
 
-import Image from 'next/image';
+import OptimizedImage from '../OptimizedImage';
 import Link from 'next/link';
-import { Search, ShoppingBag, User, AlertCircle } from 'lucide-react';
+import { Search, ShoppingBag } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useCallback, memo } from 'react';
 import { useCart } from '@/app/hooks/useCart';
-import { useUser } from '@/app/hooks/useUser';
-import { signOut } from 'next-auth/react';
+import UserMenu from './UserMenu';
 
 interface DesktopHeaderProps {
   isSearchOpen: boolean;
@@ -15,45 +14,31 @@ interface DesktopHeaderProps {
   togglePanier: () => void;
 }
 
-export default function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier }: DesktopHeaderProps) {
+function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier }: DesktopHeaderProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState<string>('');
   const { totalItems } = useCart();
-  const { user, displayName } = useUser(); // ✅ Appelé au top level
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const submitSearch = () => {
+  // ✅ useCallback pour éviter re-création des handlers
+  const submitSearch = useCallback(() => {
     const q = searchTerm.trim();
     if (!q) return;
     router.push(`/search?q=${encodeURIComponent(q)}`);
-  };
-
-  const handleUserClick = () => {
-    if (user) {
-      setShowLogoutConfirm(!showLogoutConfirm);
-    } else {
-      router.push('/singup');
-    }
-  };
-
-  const handleLogout = () => {
-    signOut();
-    localStorage.removeItem('userSession');
-    setShowLogoutConfirm(false);
-  };
+  }, [searchTerm, router]);
 
   return (
     <div className="hidden md:flex items-center justify-between w-full px-0">
       {/* Logo à gauche */}
       <div className="flex items-center">
         <Link href="/home" className="hover:opacity-80 transition-opacity duration-200">
-          <Image
+          <OptimizedImage
             src="/56.png"
             alt="Logo LOUPEX"
             width={70}
             height={30}
             sizes="70px"
             loading="eager"
+            priority={true}
             quality={90}
             className="object-contain"
           />
@@ -138,46 +123,12 @@ export default function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier
           </button>
         </div>
 
-        {/* Connexion - poussé vers l'extrême droite */}
-        <div className="relative">
-          <button 
-            onClick={handleUserClick}
-            className="ml-auto mr-0 flex items-center gap-2 text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-50 transition-all duration-200 group"
-          >
-            <User size={18} className="text-gray-500 group-hover:text-gray-900 transition-colors duration-200" />
-            <span className="font-medium">
-              {user ? displayName : 'Connexion'}
-            </span>
-          </button>
-
-          {/* Boîte de confirmation de déconnexion */}
-          {showLogoutConfirm && user && (
-            <div className="absolute right-0 top-full mt-2 w-64 p-4 bg-white rounded-xl border border-gray-200 shadow-lg z-50">
-              <div className="flex items-start gap-3 mb-3">
-                <AlertCircle className="text-gray-500 mt-0.5" size={20} />
-                <div>
-                  <p className="text-sm font-medium text-gray-900">Confirmer la déconnexion</p>
-                  <p className="text-sm text-gray-600 mt-1">Êtes-vous sûr de vouloir vous déconnecter ?</p>
-                </div>
-              </div>
-              <div className="flex gap-2 mt-4">
-                <button
-                  onClick={handleLogout}
-                  className="flex-1 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors duration-200"
-                >
-                  Déconnexion
-                </button>
-                <button
-                  onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors duration-200"
-                >
-                  Annuler
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* 👤 User Menu */}
+        <UserMenu variant="desktop" />
       </div>
     </div>
   );
 }
+
+// ✅ memo pour éviter re-render si isSearchOpen n'a pas changé
+export default memo(DesktopHeader);

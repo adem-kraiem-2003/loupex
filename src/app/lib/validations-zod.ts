@@ -50,7 +50,15 @@ export const ProductCreateSchema = z.object({
     .optional(),
   
   images: z
-    .array(z.string())
+    .array(
+      z.union([
+        z.string(), // Support old format: just URL
+        z.object({ // Support new format: { color, image }
+          color: z.string(),
+          image: z.string()
+        })
+      ])
+    )
     .optional(),
   
   stock: z
@@ -73,6 +81,17 @@ export const ProductCreateSchema = z.object({
     .max(100, 'La remise ne peut pas dépasser 100%')
     .optional()
     .default(0),
+
+  // Couleurs et tailles non disponibles
+  unavailableColors: z
+    .array(z.string())
+    .optional()
+    .default([]),
+  
+  unavailableSizes: z
+    .array(z.string())
+    .optional()
+    .default([]),
 });
 
 export const ProductUpdateSchema = ProductCreateSchema.partial();
@@ -150,19 +169,27 @@ export const CustomerInfoSchema = z.object({
     .min(2, 'Le prénom doit contenir au moins 2 caractères')
     .max(100, 'Le prénom ne peut pas dépasser 100 caractères'),
   
+  // ✅ Email optionnel - le site n'oblige pas l'authentification
   email: z
     .string()
-    .email('L\'email n\'est pas valide'),
+    .email('L\'email n\'est pas valide')
+    .optional(),
   
   telephone: z
     .string()
     .regex(/^[\d\s\-\+\(\)]+$/, 'Le numéro de téléphone n\'est pas valide')
-    .min(10, 'Le numéro de téléphone doit contenir au moins 10 caractères'),
+    .min(8, 'Le numéro de téléphone doit contenir au moins 8 caractères'),
   
   adresse: z
     .string()
-    .min(10, 'L\'adresse doit contenir au moins 10 caractères')
-    .max(200, 'L\'adresse ne peut pas dépasser 200 caractères'),
+    .min(5, 'L\'adresse doit contenir au moins 5 caractères')
+    .max(300, 'L\'adresse ne peut pas dépasser 300 caractères'),
+  
+  // ✅ Mode de paiement
+  paiement: z
+    .enum(['livraison', 'carte', 'especes'])
+    .optional()
+    .default('livraison'),
   
   codePostal: z
     .string()

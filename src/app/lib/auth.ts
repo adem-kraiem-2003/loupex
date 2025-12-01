@@ -3,6 +3,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import clientPromise from "./mongodb";
+import { logger } from "./logger";
 
 const SUPER_ADMIN_EMAIL_ENV = process.env.SUPER_ADMIN_EMAIL?.trim();
 let SUPER_ADMIN_PASSWORD_HASHED_ENV = process.env.SUPER_ADMIN_PASSWORD?.trim();
@@ -37,7 +38,7 @@ export const authOptions: NextAuthOptions = {
                                        SUPER_ADMIN_PASSWORD_HASHED_ENV.startsWith('$2b$');
             
             if (!isValidBcryptFormat || SUPER_ADMIN_PASSWORD_HASHED_ENV.length < 59) {
-                console.error("❌ Hash invalide pour SUPER_ADMIN");
+                logger.error('Invalid SUPER_ADMIN hash format', new Error('Hash format error'), '[Auth]');
                 return null;
             }
 

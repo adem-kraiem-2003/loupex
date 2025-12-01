@@ -8,9 +8,11 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '../components/shared/ProductCard'; // ajuste le chemin si besoin
 import Footer from '../components/Footer';
 import { Package } from 'lucide-react';
+import { logger } from '../lib/logger';
 import { generateProductTags, extractColorsFromProduct } from '../utils/productUtils'; // ajuste le chemin
 import AnimatedPage from '../components/AnimatedPage';
 import CategorySkeleton from '../components/CategorySkeleton';
+import { API_ROUTES, apiGet } from '@/app/lib/api-routes';
 
 interface Product {
   _id: string;
@@ -32,7 +34,6 @@ function SearchResultsContent() {
   const router = useRouter();
   const query = searchParams?.get('q') ?? '';
   const [loading, setLoading] = useState<boolean>(false);
-  const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,37 +42,42 @@ function SearchResultsContent() {
       setFiltered([]);
       return;
     }
+
+    const fetchProducts = async () => {
+      try {
+        setError(null);
+        setLoading(true);
+        interface ProductsResponse {
+          success?: boolean;
+          data?: Product[];
+        }
+        const data = await apiGet<ProductsResponse | Product[]>(API_ROUTES.PRODUCTS.LIST());
+        const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
+          !Array.isArray(res) && typeof res === 'object';
+        
+        if (!Array.isArray(data) && isApiResponse(data) && !data.success) {
+          setError('Impossible de charger les produits.');
+          setFiltered([]);
+          return;
+        }
+        // filtrage côté client
+        const q = query.trim().toLowerCase();
+        const products = Array.isArray(data) ? data : (isApiResponse(data) ? data.data || [] : []);
+        const results = (products || []).filter((p: Product) =>
+          p.name && p.name.toLowerCase().includes(q)
+        );
+        setFiltered(results);
+      } catch (err) {
+        logger.error('Search products failed', err, '[Search]');
+        setError('Erreur réseau.');
+        setFiltered([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchProducts();
   }, [query]);
-
-  const fetchProducts = async () => {
-    try {
-      setError(null);
-      setLoading(true);
-      const res = await fetch('/api/products');
-      const data = await res.json();
-      if (!data.success) {
-        setError('Impossible de charger les produits.');
-        setProducts([]);
-        setFiltered([]);
-        return;
-      }
-      setProducts(data.data || []);
-      // filtrage côté client
-      const q = query.trim().toLowerCase();
-      const results = (data.data || []).filter((p: Product) =>
-        p.name && p.name.toLowerCase().includes(q)
-      );
-      setFiltered(results);
-    } catch (err) {
-      console.error(err);
-      setError('Erreur réseau.');
-      setProducts([]);
-      setFiltered([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const clearSearch = () => {
     router.push('/home'); // ou router.back()
@@ -130,7 +136,6 @@ function SearchResultsContent() {
                   stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
                   tags={productTags}
                   availableColors={availableColors}                  
-                  onAddToCart={() => { console.log('add to cart', product._id); }}
                   onViewMore={() => { router.push(`/product?id=${product._id}`); }}
                   onCardClick={() => { router.push(`/product?id=${product._id}`); }}
                 />

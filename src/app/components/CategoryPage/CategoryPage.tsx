@@ -1,14 +1,38 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Package, ChevronDown, ArrowLeft } from 'lucide-react';
-import ProductCard from '../shared/ProductCard';
-import Footer from '../Footer';
+import dynamic from 'next/dynamic';
 import { generateProductTags, extractColorsFromProduct } from '../../utils/productUtils';
-import AnimatedPage from '../AnimatedPage';
-
+import { API_ROUTES, apiGet } from '@/app/lib/api-routes';
 import CategorySkeleton from '../CategorySkeleton';
+
+// Lazy load des composants lourds pour réduire le JS initial
+const Footer = dynamic(() => import('../Footer'), {
+  loading: () => <div className="h-40 bg-gray-100" />,
+  ssr: false  // Footer n'est pas critique pour le SEO
+});
+
+const AnimatedPage = dynamic(() => import('../AnimatedPage'), {
+  loading: () => null,
+  ssr: true
+});
+
+// Code splitting: Dynamic imports avec lazy loading
+const CategoryHeader = dynamic(() => import('./CategoryHeader'), {
+  loading: () => <div className="h-20 bg-gray-100 animate-pulse" />,
+  ssr: true
+});
+
+const ProductGrid = dynamic(() => import('./ProductGrid'), {
+  loading: () => <div className="grid grid-cols-4 gap-6"><div className="h-64 bg-gray-100 animate-pulse rounded" /></div>,
+  ssr: true
+});
+
+const LoadMoreButton = dynamic(() => import('./LoadMoreButton'), {
+  loading: () => null,
+  ssr: true
+});
 interface Product {
   _id: string;
   name: string;
@@ -60,69 +84,103 @@ export default function CategoryPage({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest' })
-  
-  // États des filtres simplifiés - juste le tri
- 
-  const sortProducts = (list: Product[], sortBy: string) => {
-  const arr = [...list]
-  switch (sortBy) {
-    case 'price-asc':
-      return arr.sort((a, b) => a.price - b.price)
-    case 'price-desc':
-      return arr.sort((a, b) => b.price - a.price)
-    case 'name':
-      return arr.sort((a, b) => a.name.localeCompare(b.name))
-    default:
-      return arr // newest = keep server order
-  }
-}
-  // Options de tri
-  const sortOptions = [
-    { value: 'newest', label: 'Plus récents' },
-    { value: 'price-asc', label: 'Prix croissant' },
-    { value: 'price-desc', label: 'Prix décroissant' },
-    { value: 'name', label: 'Nom A-Z' }
-  ];
+  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest' });
+  const [displayCount, setDisplayCount] = useState(8); // Pagination - réduit pour LCP rapide
 
-    useEffect(() => {
+  // Fonction de tri mémorisée
+  const sortProducts = useCallback((list: Product[], sortBy: string) => {
+    const arr = [...list];
+    switch (sortBy) {
+      case 'price-asc':
+        return arr.sort((a, b) => a.price - b.price);
+      case 'price-desc':
+        return arr.sort((a, b) => b.price - a.price);
+      case 'name':
+        return arr.sort((a, b) => a.name.localeCompare(b.name));
+      default:
+        return arr;
+    }
+  }, []);
+
+  // Pré-calculer les tags et couleurs pour toutes les produits
+  const productTagsMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    products.forEach(p => {
+      map[p._id] = generateProductTags({ 
+        createdAt: p.createdAt,
+        isPromotion: Boolean(p.originalPrice)
+      });
+    });
+    return map;
+  }, [products]);
+
+  const productColorsMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    products.forEach(p => {
+      map[p._id] = extractColorsFromProduct(p.colors);
+    });
+    return map;
+  }, [products]);
+
+  // Fetch des produits - Limiter à 24 pour réduire TBT
+  useEffect(() => {
     const fetchProducts = async () => {
       try {
-        setLoading(true)
-        const res = await fetch('/api/products')
-        const json = await res.json()
+        setLoading(true);
+        // Récupérer seulement 16 produits initialement pour LCP rapide
+        interface ApiResponse {
+          success?: boolean;
+          data?: Product[];
+        }
+        const json = await apiGet<ApiResponse | Product[]>(`${API_ROUTES.PRODUCTS.LIST()}?limit=16`);
 
-        if (json.success) {
-          const allProducts = json.data;
+        const isApiResponse = (res: ApiResponse | Product[]): res is ApiResponse => 
+          !Array.isArray(res) && typeof res === 'object';
+        
+        if (Array.isArray(json) || (isApiResponse(json) && json.success)) {
+          const allProducts = Array.isArray(json) ? json : json.data || [];
           const filtered = categoryFilters.length === 0 
             ? allProducts
             : allProducts.filter((p: Product) => categoryFilters.includes(p.category));
 
-          setProducts(filtered)
-          setFilteredProducts(sortProducts(filtered, filters.sortBy))
+          setProducts(filtered);
+          setFilteredProducts(sortProducts(filtered, filters.sortBy));
+          setDisplayCount(12);
         }
       } catch (e) {
-        console.error('Erreur lors du chargement des produits:', e)
+        console.error('Erreur:', e);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    fetchProducts()
-  }, [categoryFilters])
+    fetchProducts();
+  }, [categoryFilters, filters.sortBy, sortProducts]);
 
-  const updateFilter = (type: keyof Filters, value: string) => {
+  // Update filter avec réduction des re-renders
+  const updateFilter = useCallback((type: keyof Filters, value: string) => {
     setFilters(prev => {
-      const next = { ...prev, [type]: value }
-      setFilteredProducts(sortProducts(products, next.sortBy))
-      return next
-    })
-  }
+      const next = { ...prev, [type]: value };
+      setFilteredProducts(sortProducts(products, next.sortBy));
+      setDisplayCount(12);
+      return next;
+    });
+  }, [products, sortProducts]);
 
-  const clearFilters = () => {
-    setFilters({ sortBy: 'newest' })
-    setFilteredProducts(sortProducts(products, 'newest'))
-  }
+  // Clear filters
+  const clearFilters = useCallback(() => {
+    setFilters({ sortBy: 'newest' });
+    setFilteredProducts(sortProducts(products, 'newest'));
+    setDisplayCount(12);
+  }, [products, sortProducts]);
+
+  // Afficher seulement les produits demandés (pagination)
+  const displayedProducts = useMemo(() => {
+    return filteredProducts.slice(0, displayCount);
+  }, [filteredProducts, displayCount]);
+
+  // Vérifier s'il y a plus de produits à charger
+  const hasMore = displayCount < filteredProducts.length;
   const viewProduct = (productId: string): void => {
     router.push(`/product?id=${productId}`);
   };
@@ -138,97 +196,30 @@ export default function CategoryPage({
     <AnimatedPage>
     <div className="min-h-screen bg-gray-50">
       {/* Header de la page */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div>
-              {/* Bouton de retour optionnel */}
-              {backButton && (
-                <button
-                  onClick={() => router.push(backButton.href)}
-                  className="flex items-center text-blue-600 hover:text-blue-800 mb-4 transition-colors"
-                >
-                  <ArrowLeft className="mr-2" size={20} />
-                  {backButton.text}
-                </button>
-              )}
-              
-              
-            </div>
-            
-            {/* Contrôles simplifiés - Juste le tri */}
-            <div className="flex items-center space-x-3 mt-4 md:mt-0">
-              {/* Tri */}
-              <div className="relative">
-                <select
-                  value={filters.sortBy}
-                  onChange={(e) => updateFilter('sortBy', e.target.value)}
-                  className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {sortOptions.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <CategoryHeader 
+        sortBy={filters.sortBy} 
+        onSortChange={(value) => updateFilter('sortBy', value)}
+        backButton={backButton}
+      />
 
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Grille des produits */}
         <div className="flex-1">
-          {filteredProducts.length === 0 ? (
-            <div className="text-center py-20">
-              <Package className="mx-auto text-gray-300 mb-6" size={80} />
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Aucun produit trouvé</h3>
-              <p className="text-gray-600 mb-6 max-w-md mx-auto">
-                {emptyMessage}
-              </p>
-              <button
-                onClick={clearFilters}
-                className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium"
-              >
-                Réinitialiser le tri
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map((product) => {
-                const productTags = generateProductTags({ 
-                  createdAt: product.createdAt,
-                  isPromotion: Boolean(product.originalPrice)
-                });
-                const availableColors = extractColorsFromProduct(product.colors);
-                
-                // Image principale
-                const allProductImages = product.images || [];
+          <ProductGrid
+            products={displayedProducts}
+            onViewProduct={viewProduct}
+            onClearFilters={clearFilters}
+            productTags={productTagsMap}
+            productColors={productColorsMap}
+            emptyMessage={emptyMessage}
+          />
 
-                return (
-                  <ProductCard
-                    id={product._id} 
-                    key={product._id}
-                    title={product.name}
-                    price={product.price}
-                    originalPrice={product.originalPrice}
-                    
-                    images={allProductImages}
-                    stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
-                    tags={productTags}
-                    availableSizes={product.sizes}
-                    availableColors={availableColors}
-                    context="category"
-                    
-                    onViewMore={() => viewProduct(product._id)}
-                    onCardClick={() => viewProduct(product._id)}
-                  />
-                );
-              })}
-            </div>
-          )}
+          {/* Bouton "Charger plus" pour la pagination */}
+          <LoadMoreButton
+            hasMore={hasMore}
+            remainingCount={filteredProducts.length - displayCount}
+            onLoadMore={() => setDisplayCount(prev => prev + 12)}
+          />
         </div>
       </div>
       <Footer />

@@ -5,6 +5,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { LogOut, AlertCircle } from 'lucide-react';
+import { logger } from '../lib/logger';
+import { API_ROUTES, apiPost } from '@/app/lib/api-routes';
 import AdminSidebar from '../components/admin/sidebar';
 
 export default function AdminLayout({
@@ -23,13 +25,13 @@ export default function AdminLayout({
     if (status === 'loading') return;
 
     if (status === 'unauthenticated') {
-      console.log('❌ [AdminLayout] Non authentifié - Redirection');
+      logger.middleware('denied', { reason: 'Unauthenticated' });
       router.push('/home');
       return;
     }
 
     if (session?.user?.role !== 'SUPER_ADMIN') {
-      console.log('❌ [AdminLayout] Rôle insuffisant - Redirection');
+      logger.middleware('denied', { reason: 'Insufficient role' });
       router.push('/home');
     }
   }, [session, status, router]);
@@ -41,10 +43,10 @@ export default function AdminLayout({
     }
 
     // Récupérer tokenExp depuis la session
-    const tokenExp = (session.user as any)?.tokenExp;
+    const tokenExp = (session.user as { tokenExp?: number })?.tokenExp;
     
     if (!tokenExp) {
-      console.warn('⚠️ [AdminLayout] tokenExp manquant dans session');
+      logger.warn('tokenExp missing in session', {}, '[AdminLayout]');
       setTimeLeft(null);
       return;
     }
@@ -54,10 +56,10 @@ export default function AdminLayout({
       const now = Math.floor(Date.now() / 1000);
       const remaining = tokenExp - now;
       
-      console.log(`⏱️ [AdminLayout] Token exp: ${new Date(tokenExp * 1000).toISOString()}, Maintenant: ${new Date(now * 1000).toISOString()}, Restant: ${remaining}s`);
+      logger.debug(`Token status: exp=${new Date(tokenExp * 1000).toISOString()}, remaining=${remaining}s`, {}, '[AdminLayout]');
       
       if (remaining <= 0) {
-        console.log('❌ [AdminLayout] Session expirée!');
+        logger.middleware('expired');
         setIsSessionExpired(true);
         setTimeLeft(0);
         return 0;
@@ -77,7 +79,7 @@ export default function AdminLayout({
       if (remaining <= 0) {
         clearInterval(interval);
         // Déconnexion automatique après 15 min
-        console.log('⏰ [AdminLayout] Déconnexion automatique');
+        logger.middleware('expired');
         signOut({ callbackUrl: '/home?reason=session_expired' });
       }
     }, 1000);
@@ -101,35 +103,26 @@ export default function AdminLayout({
     );
 
     if (confirmed) {
-      console.log('🚪 [AdminLayout] Déconnexion manuelle');
+      logger.auth('Manual logout from admin', { role: session?.user?.role });
       signOut({ callbackUrl: '/home' });
     }
   };
 
   // Fonction pour prolonger la session (réinitialise le compteur)
   const handleExtendSession = async () => {
-    console.log('🔄 [AdminLayout] Tentative d\'extension de session');
+    logger.auth('Attempting session extension', { context: '[AdminLayout]' });
     
     try {
       // Appeler une API pour demander un nouveau token
-      const response = await fetch('/api/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: session?.user?.role }),
-      });
+      await apiPost(API_ROUTES.AUTH.REFRESH(), { role: session?.user?.role });
 
-      if (response.ok) {
-        console.log('✅ [AdminLayout] Session prolongée - Actualisation...');
-        // Actualiser la session
-        const event = new Event('visibilitychange');
-        document.dispatchEvent(event);
-      } else {
-        console.error('❌ [AdminLayout] Erreur lors de l\'extension');
-        alert('Impossible de prolonger la session.');
-      }
+      logger.auth('Session extended successfully', { context: '[AdminLayout]' });
+      // Actualiser la session
+      const event = new Event('visibilitychange');
+      document.dispatchEvent(event);
     } catch (error) {
-      console.error('❌ [AdminLayout] Erreur réseau:', error);
-      alert('Erreur lors de la prolongation.');
+      logger.error('Session extension failed', error, '[AdminLayout]');
+      alert('Impossible de prolonger la session.');
     }
   };
 
@@ -162,7 +155,7 @@ export default function AdminLayout({
             onClick={() => router.push('/home')}
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
-            Retour à l'accueil
+            Retour à l&apos;accueil
           </button>
         </div>
       </div>

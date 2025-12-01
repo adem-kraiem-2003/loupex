@@ -7,6 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { logger } from './logger';
 
 interface BlacklistedToken {
   token: string;
@@ -40,7 +41,7 @@ function loadBlacklist(): void {
       console.log(`📋 [TokenBlacklist] Chargé ${blacklistCache.size} tokens`);
     }
   } catch (error) {
-    console.error('❌ [TokenBlacklist] Erreur lors du chargement:', error);
+    logger.error('Load blacklist failed', error, '[TokenBlacklist]');
   }
 }
 
@@ -50,7 +51,6 @@ function loadBlacklist(): void {
 function saveBlacklist(): void {
   try {
     const tokens: BlacklistedToken[] = [];
-    const now = Math.floor(Date.now() / 1000);
 
     // Récréer à partir du cache (pas possible sans stocker les expirations)
     // Donc on crée une liste vide pour éviter de grossir le fichier

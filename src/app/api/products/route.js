@@ -1,15 +1,13 @@
 import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import { logger } from "../../lib/logger";
 import { 
   ProductCreateSchema, 
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
-  createdResponse,
-  unauthorizedResponse,
-  forbiddenResponse 
+  createdResponse 
 } from "../../lib/api-validation";
 
 // Décode tous les formats d'encodage pour détecter les payloads cachés
@@ -30,16 +28,16 @@ function decodeAllEncodings(str) {
     decoded = decoded.replace(/&#(\d+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 10));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
     
-    // Décoder les entités HTML numériques hexadécimales &#x3C;
+    // Décoder les entés HTML numériques hexadécimales &#x3C;
     decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -66,7 +64,7 @@ function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (_, hex) => {
       try {
         return String.fromCharCode(parseInt(hex, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -75,7 +73,7 @@ function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -84,7 +82,7 @@ function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\([0-7]{1,3})/g, (_, octal) => {
       try {
         return String.fromCharCode(parseInt(octal, 8));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -93,8 +91,9 @@ function decodeAllEncodings(str) {
   return decoded;
 }
 
-// Modèle de produit
-const PRODUCT_TEMPLATE = {
+// Schéma de produit
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const productExample = {
   name: "",
   description: "",
   price: 0,
@@ -183,7 +182,7 @@ export async function GET(request) {
     });
 
   } catch (error) {
-    console.error("Erreur GET /api/products:", error);
+    logger.error('GET /api/products failed', error, '[Products]');
     return NextResponse.json(
       { error: "Erreur lors de la récupération des produits" },
       { status: 500 }
@@ -267,6 +266,8 @@ export async function POST(request) {
       featured: Boolean(validatedData.featured),
       discount: validatedData.discount || 0,
       tags: validatedData.tags || [],
+      unavailableColors: validatedData.unavailableColors || [],
+      unavailableSizes: validatedData.unavailableSizes || [],
       rating: 0,
       reviewsCount: 0,
       createdAt: new Date(),
@@ -285,7 +286,7 @@ export async function POST(request) {
     );
 
   } catch (error) {
-    console.error("Erreur POST /api/products:", error);
+    logger.error('POST /api/products failed', error, '[Products]');
     return errorResponse(
       'Erreur serveur',
       500,

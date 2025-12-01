@@ -3,6 +3,7 @@
  * À appeler depuis le client AVANT soumission de formulaire
  */
 import { NextResponse } from 'next/server';
+import { logger } from '../../../lib/logger';
 import { generateCSRFToken, logSecurityEvent, getClientIP } from '../../../lib/security-middleware.js';
 
 export async function GET(request) {
@@ -28,7 +29,7 @@ export async function GET(request) {
     });
 
   } catch (error) {
-    console.error('Erreur lors de la génération du token CSRF:', error);
+    logger.error('CSRF token generation failed', error, '[Security]');
     return NextResponse.json(
       { error: 'Erreur lors de la génération du token' },
       { status: 500 }

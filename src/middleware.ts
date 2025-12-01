@@ -1,6 +1,7 @@
 // middleware.ts
 import { withAuth } from "next-auth/middleware";
 import { NextResponse, NextRequest } from "next/server";
+import { logger } from "./app/lib/logger";
 
 // ============================================================================
 // CORS - Configuration stricte
@@ -77,11 +78,12 @@ export default withAuth(
       const now = Math.floor(Date.now() / 1000);
       
       if (token.exp < now) {
-        console.log("=================================");
-        console.log("❌ [Middleware] Token expiré!");
-        console.log(`⏱️ Token exp: ${token.exp} (${new Date(token.exp * 1000).toISOString()})`);
-        console.log(`📍 Maintenant: ${now} (${new Date(now * 1000).toISOString()})`);
-        console.log("=================================");
+        logger.middleware('expired', {
+          tokenExp: token.exp,
+          now,
+          expDate: new Date(token.exp * 1000).toISOString(),
+          currentDate: new Date(now * 1000).toISOString()
+        });
         
         // Redirection vers logout avec message
         return NextResponse.redirect(new URL("/api/auth/signout?callbackUrl=/home&reason=token_expired", req.url));
@@ -90,19 +92,17 @@ export default withAuth(
     
     // Routes admin: verification stricte
     if (pathname.startsWith("/admin")) {
-      console.log("=================================");
-      console.log("🔐 [Middleware] Accès /admin");
-      console.log(`📧 Email: ${token?.email}`);
-      console.log(`👤 Rôle: ${token?.role}`);
+      logger.middleware('denied', {
+        email: token?.email,
+        role: token?.role,
+        reason: 'Admin access attempt'
+      });
       
       if (token?.role !== "SUPER_ADMIN") {
-        console.log("❌ Rôle insuffisant - Redirection");
-        console.log("=================================");
         return NextResponse.redirect(new URL("/home", req.url));
       }
       
-      console.log("✅ Accès autorisé");
-      console.log("=================================");
+      logger.middleware('allowed');
       return NextResponse.next();
     }
 
@@ -114,10 +114,9 @@ export default withAuth(
       !pathname.startsWith("/api/auth") &&
       pathname !== "/home"
     ) {
-      console.log("=================================");
-      console.log("⚠️ [Middleware] SUPER_ADMIN hors zone admin");
-      console.log("🚪 Déconnexion automatique");
-      console.log("=================================");
+      logger.middleware('denied', {
+        reason: 'SUPER_ADMIN outside admin zone - auto logout'
+      });
       
       // Déconnexion automatique
       return NextResponse.redirect(new URL("/api/auth/signout?callbackUrl=/home", req.url));
@@ -135,7 +134,7 @@ export default withAuth(
           const now = Math.floor(Date.now() / 1000);
           
           if (token.exp < now) {
-            console.log("❌ [Authorized] Token expiré - Accès refusé");
+            logger.middleware('expired');
             return false;
           }
         }
@@ -145,7 +144,7 @@ export default withAuth(
           const isAuthorized = !!token && token.role === "SUPER_ADMIN";
           
           if (!isAuthorized) {
-            console.log(`❌ [Authorized] Accès /admin refusé pour ${token?.role || 'GUEST'}`);
+            logger.middleware('denied', { role: token?.role || 'GUEST' });
           }
           
           return isAuthorized;

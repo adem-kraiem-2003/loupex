@@ -15,7 +15,7 @@ export default function EmptyCart() {
             Votre panier est vide. Ajoutez des produits avant de passer commande.
           </p>
           <a 
-            href="/products" 
+            href="/collection" 
             className="inline-block bg-gray-900 text-white px-8 py-4 rounded-xl 
               hover:bg-gray-800 transition-all duration-300 font-semibold shadow-lg 
               hover:shadow-xl transform hover:-translate-y-0.5"

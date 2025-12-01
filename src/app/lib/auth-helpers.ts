@@ -1,4 +1,5 @@
 import { getSession } from 'next-auth/react';
+import { logger } from './logger';
 
 export const getUserRole = async () => {
     try {
@@ -16,7 +17,7 @@ export const getUserRole = async () => {
         const data = await response.json();
         return data.role;
     } catch (error) {
-        console.error('Error fetching user role:', error);
+        logger.error('Fetch user role failed', error, '[Auth]');
         return null;
     }
 };

@@ -5,6 +5,7 @@ import { AdminHeader } from './AdminHeader';
 import { ProductForm } from './ProductForm';
 import { ProductList } from './ProductList';
 import { Product, Category } from '../u/types';
+import { API_ROUTES, apiGet } from '@/app/lib/api-routes';
 
 interface ProductsClientProps {
   initialProducts: Product[];
@@ -33,10 +34,16 @@ export function ProductsClient({ initialProducts, categories }: ProductsClientPr
 
   const handleProductSaved = async () => {
     // Recharger les produits
-    const res = await fetch('/api/products');
-    const data = await res.json();
-    if (data.success) {
-      setProducts(data.data);
+    interface ProductsResponse {
+      success?: boolean;
+      data?: Product[];
+    }
+    const data = await apiGet<ProductsResponse | Product[]>(API_ROUTES.PRODUCTS.LIST());
+    const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
+      !Array.isArray(res) && typeof res === 'object';
+    
+    if (Array.isArray(data) || (isApiResponse(data) && data.success)) {
+      setProducts(Array.isArray(data) ? data : data.data || []);
     }
     handleCloseForm();
   };

@@ -3,17 +3,14 @@
  * Démontre comment utiliser les schémas de validation
  */
 
-import { NextResponse } from 'next/server';
+import { logger } from '../../lib/logger';
 import {
-  validateRequest,
-  successResponse,
   errorResponse,
   createdResponse,
   forbiddenResponse,
 } from '../../lib/api-validation';
 import {
   ProductCreateSchema,
-  CategoryCreateSchema,
   validateData,
 } from '../../lib/validations-zod';
 
@@ -50,7 +47,7 @@ export async function POST(request) {
     );
 
   } catch (error) {
-    console.error('Erreur POST /api/test-validation:', error);
+    logger.error('POST /api/test-validation failed', error, '[TestValidation]');
     return errorResponse('Erreur interne du serveur', 500);
   }
 }
@@ -77,7 +74,7 @@ export async function PUT(request) {
     );
 
   } catch (error) {
-    console.error('Erreur PUT /api/test-validation:', error);
+    logger.error('PUT /api/test-validation failed', error, '[TestValidation]');
     return errorResponse('Erreur interne du serveur', 500);
   }
 }
@@ -103,7 +100,7 @@ export async function DELETE(request) {
     );
 
   } catch (error) {
-    console.error('Erreur DELETE /api/test-validation:', error);
+    logger.error('DELETE /api/test-validation failed', error, '[TestValidation]');
     return errorResponse('Erreur interne du serveur', 500);
   }
 }
@@ -132,7 +129,7 @@ export async function GET(request) {
     }, 200);
 
   } catch (error) {
-    console.error('Erreur GET /api/test-validation:', error);
+    logger.error('GET /api/test-validation failed', error, '[TestValidation]');
     return errorResponse('Erreur interne du serveur', 500);
   }
 }

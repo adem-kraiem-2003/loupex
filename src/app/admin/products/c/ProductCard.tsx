@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useMemo } from 'react';
+import OptimizedImage from '../../../components/OptimizedImage';
 import { useRouter } from 'next/navigation';
 import { Edit, Trash2, Eye } from 'lucide-react';
 import { Product } from '../u/types';
@@ -48,18 +49,19 @@ export const ProductCard = React.memo(({ product, onEdit, onDelete }: ProductCar
     <div className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-all duration-300 group">
       {/* Section cliquable */}
       <div onClick={handleView} className="cursor-pointer relative">
-        <div className="aspect-w-1 aspect-h-1 bg-gray-200 h-48 relative overflow-hidden">
-          <img
-            src={mainImage}
-            alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src =
-                'https://via.placeholder.com/300x300?text=Image+Non+Disponible';
-            }}
-          />
-
-          {priceInfo.hasDiscount && (
+      <div className="aspect-w-1 aspect-h-1 bg-gray-200 h-48 relative overflow-hidden">
+        <OptimizedImage
+          src={mainImage}
+          alt={product.name}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
+          quality={75}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+            const img = e.currentTarget;
+            img.src = 'https://via.placeholder.com/300x300?text=Image+Non+Disponible';
+          }}
+        />          {priceInfo.hasDiscount && (
             <div className="absolute top-2 left-2 bg-red-500 text-white px-2 py-1 rounded-md text-xs font-bold">
               -{product.discount}%
             </div>

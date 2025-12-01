@@ -3,6 +3,7 @@
  * ⚠️ À protéger avec authentification admin
  */
 import { NextResponse } from 'next/server';
+import { logger } from '../../../lib/logger';
 import {
   getAuditLogs,
   cleanOldLogs,
@@ -52,7 +53,7 @@ export async function GET(request) {
     });
 
   } catch (error) {
-    console.error('Erreur lors de la récupération des logs:', error);
+    logger.error('Fetch audit logs failed', error, '[Security]');
     return NextResponse.json(
       { error: 'Erreur lors de la récupération des logs' },
       { status: 500 }
@@ -94,7 +95,7 @@ export async function POST(request) {
     });
 
   } catch (error) {
-    console.error('Erreur lors du nettoyage des logs:', error);
+    logger.error('Clean audit logs failed', error, '[Security]');
     return NextResponse.json(
       { error: 'Erreur lors du nettoyage des logs' },
       { status: 500 }

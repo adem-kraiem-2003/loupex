@@ -1,6 +1,7 @@
 'use client';
 
-import Image from 'next/image';
+import { memo } from 'react';
+import OptimizedImage from '../OptimizedImage';
 import { ShoppingBag, Menu } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 
@@ -9,7 +10,7 @@ interface MobileHeaderProps {
   togglePanier: () => void;
 }
 
-export default function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderProps) {
+function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderProps) {
   const { totalItems } = useCart();
   return (
     <div className="md:hidden flex items-center justify-between">
@@ -24,11 +25,15 @@ export default function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderP
       {/* Logo au centre */}
       <div className="flex items-center">
         <a href="/home" className="w-35 h-10 rounded-full flex items-center justify-center hover:bg-gray-50 transition-colors duration-200">
-          <Image
+          <OptimizedImage
             src="/56.png"
             alt="Logo LOUPEX"
             width={90}
             height={38}
+            sizes="90px"
+            loading="eager"
+            priority={true}
+            quality={90}
             className="object-contain font-heading"
           />
         </a>
@@ -47,3 +52,6 @@ export default function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderP
     </div>
   );
 }
+
+// ✅ memo pour éviter re-render inutile
+export default memo(MobileHeader);

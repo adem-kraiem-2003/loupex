@@ -9,8 +9,15 @@ interface ProductFormValidationState {
   category: { valid: boolean; errors: string[] };
 }
 
+interface ProductFormData {
+  name: string;
+  description: string;
+  price: string;
+  category: string;
+}
+
 interface ProductFormSecurityProps {
-  onSubmit?: (data: any) => Promise<void>;
+  onSubmit?: (data: ProductFormData) => Promise<void>;
   isLoading?: boolean;
 }
 

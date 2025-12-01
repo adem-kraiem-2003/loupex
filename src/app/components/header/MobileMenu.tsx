@@ -1,11 +1,10 @@
 'use client';
 
-import { Search, X, User, AlertCircle } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import SocialLinks from '../shared/SocialLinks';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/app/hooks/useUser';
-import { signOut } from 'next-auth/react';
+import UserMenu from './UserMenu';
 
 interface MobileMenuProps {
   isMenuOpen: boolean;
@@ -15,28 +14,9 @@ interface MobileMenuProps {
 
 export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: MobileMenuProps) {
   const [mobileQuery, setMobileQuery] = useState('');
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const router = useRouter();
-  const { user, displayName } = useUser(); // ✅ Appelé au top level
 
   if (!isMenuOpen) return null;
-
-  const handleUserClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    if (user) {
-      setShowLogoutConfirm(true);
-    } else {
-      toggleMenu();
-      router.push('/singup');
-    }
-  };
-
-  const handleLogout = () => {
-    signOut();
-    localStorage.removeItem('userSession');
-    setShowLogoutConfirm(false);
-    toggleMenu();
-  };
 
   return (
     <div className="fixed inset-0 z-50 md:hidden">
@@ -139,51 +119,20 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
             {/* Divider */}
             <div className="border-t border-gray-100 my-6"></div>
             
-            <a 
-              href="/singup"
-              className="group flex items-center gap-3 text-lg font-medium text-gray-900 py-4 px-4 -mx-4 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
-              onClick={handleUserClick}
-            >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <User size={20} className="text-gray-600 group-hover:text-gray-900 transition-colors duration-200" />
-              <span className="group-hover:translate-x-1 transition-transform duration-200">
-                {user ? displayName : 'Mon compte'}
-              </span>
-            </a>
-
-            {/* Boîte de confirmation de déconnexion */}
-            {showLogoutConfirm && user && (
-              <div className="mt-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
-                <div className="flex items-start gap-3 mb-3">
-                  <AlertCircle className="text-gray-500 mt-0.5" size={20} />
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">Confirmer la déconnexion</p>
-                    <p className="text-sm text-gray-600 mt-1">Êtes-vous sûr de vouloir vous déconnecter ?</p>
-                  </div>
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <button
-                    onClick={handleLogout}
-                    className="flex-1 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors duration-200"
-                  >
-                    Déconnexion
-                  </button>
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors duration-200"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* 👤 User Menu (Mobile) */}
+            <div className="px-4 -mx-4 rounded-xl">
+              <UserMenu 
+                variant="mobile" 
+                onLogoutComplete={toggleMenu}
+              />
+            </div>
           </div>
         </nav>
 
         {/* Footer avec réseaux sociaux */}
         <div className="px-6 py-6 border-t border-gray-100 bg-gray-30/50 flex-shrink-0">
           {/* Informations de contact */}
-          <div className="space-y-3">
+          <div className="space-y-3 relative">
             <div className="text-center">
               <p className="text-sm font-medium text-gray-900 mb-1">
                 Besoin d&apos;aide ?

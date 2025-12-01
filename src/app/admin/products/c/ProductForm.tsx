@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { BasicInfoFields } from './BasicInfoFields';
 import { SizeSelector } from './SizeSelector';
 import { ColorSelector } from './ColorSelector';
+
 import { ImageUploader } from './ImageUploader';
 import { FormActions } from './FormActions';
 import { useProductForm } from '../h/useProductForm';
@@ -99,11 +100,14 @@ export function ProductForm({ categories, editingProduct, onClose, onSave }: Pro
       const productData = {
         ...formData,
         price: parseFloat(formData.price),
-        quantity: parseInt(formData.quantity),
+        stock: parseInt(formData.quantity),
         discount: parseFloat(formData.discount),
         sizes: sortedSizes,
         colors: selectedColors.map(c => `${c.name}:${c.hex}`),
-        images: imageColorPairs
+        images: imageColorPairs,
+        // ✅ Ajouter les couleurs/tailles non disponibles
+        unavailableColors: [],
+        unavailableSizes: []
       };
 
       const url = editingProduct ? `/api/products/${editingProduct._id}` : '/api/products';
@@ -168,6 +172,9 @@ export function ProductForm({ categories, editingProduct, onClose, onSave }: Pro
           onRemove={handleRemoveColor}
           onUpdateName={handleUpdateColorName}
         />
+
+        {/* ✅ Nouveau: Gestion du stock par variante (Taille × Couleur) */}
+        
 
         <ImageUploader
           images={images}

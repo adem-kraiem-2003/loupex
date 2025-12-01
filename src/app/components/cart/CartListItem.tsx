@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { useState, useCallback, memo } from 'react';
+import OptimizedImage from '../OptimizedImage';
 import { Minus, Plus, X } from 'lucide-react';
 import ImageShimmer from "../ImageShimmer";
 
@@ -18,7 +18,7 @@ interface CartListItemProps {
   onUpdateQuantity: (id: string, quantity: number, size?: string, color?: string, image?: string) => void; 
 }
 
-export default function CartListItem({
+function CartListItem({
   id,
   title,
   price,
@@ -32,17 +32,18 @@ export default function CartListItem({
 }: CartListItemProps) {
   const [isImageLoading, setIsImageLoading] = useState(true);
 
-  const handleIncrement = () => {
+  // ✅ useCallback pour éviter re-création des handlers
+  const handleIncrement = useCallback(() => {
     onUpdateQuantity(id, quantity + 1, size, color, image); 
-  };
+  }, [id, quantity, size, color, image, onUpdateQuantity]);
 
-  const handleDecrement = () => {
+  const handleDecrement = useCallback(() => {
     if (quantity > 1) {
       onUpdateQuantity(id, quantity - 1, size, color, image); 
     } else {
       onRemove(id, size, color, image);
     }
-  };
+  }, [id, quantity, size, color, image, onUpdateQuantity, onRemove]);
 
   // ✅ Simple: vérifier si la valeur existe ET n'est pas "Non spécifié"
   const hasValidSize = size && !size.toLowerCase().includes('non spécifié') && !size.toLowerCase().includes('non specifie');
@@ -56,7 +57,7 @@ export default function CartListItem({
           {/* Image optimisée pour mobile */}
           <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 overflow-hidden rounded-lg">
             {isImageLoading && <ImageShimmer className="rounded-lg" />}
-            <Image
+            <OptimizedImage
               src={imageUrl} 
               alt={title} 
               fill
@@ -157,3 +158,10 @@ export default function CartListItem({
     </div>
   );
 }
+
+// ✅ memo avec comparateur personnalisé pour éviter re-renders inutiles
+export default memo(CartListItem, (prev, next) => 
+  prev.id === next.id && 
+  prev.quantity === next.quantity && 
+  prev.price === next.price
+);

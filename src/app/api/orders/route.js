@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import clientPromise from "../../lib/mongodb";
+import { logger } from "../../lib/logger";
 import {
   validateSecurityMiddleware,
-  validateXSS,
   getClientIP,
   logSecurityEvent,
 } from "../../lib/security-middleware";
@@ -11,13 +11,26 @@ import {
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
 
-// Modèle de commande
-const ORDER_TEMPLATE = {
+// 🔧 Headers CORS pour développement
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Max-Age': '86400',
+};
+
+// Gérer les requêtes OPTIONS (preflight CORS)
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders });
+}
+
+// Schéma de commande
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const orderExample = {
   customerInfo: {
     nom: "",
     prenom: "",
@@ -45,9 +58,10 @@ export async function POST(request) {
     const ip = getClientIP(request);
 
     // 🛡️ VALIDATION SÉCURITÉ
+    // ✅ CSRF désactivé car les commandes sont publiques (pas d'auth obligatoire)
     const securityCheck = await validateSecurityMiddleware(request, {
       checkXSS: true,
-      checkCSRF: true,
+      checkCSRF: false, // ✅ Pas de CSRF pour commandes publiques
       checkRateLimit: true,
       rateLimit: 'api',
       logAttempts: true,
@@ -117,7 +131,7 @@ export async function POST(request) {
     );
 
   } catch (error) {
-    console.error('Erreur lors de la création de la commande:', error);
+    logger.error('POST /api/orders failed', error, '[Orders]');
     return errorResponse(
       'Erreur serveur',
       500,
@@ -137,12 +151,12 @@ export async function GET() {
       .sort({ createdAt: -1 })
       .toArray();
 
-    return NextResponse.json(orders);
+    return NextResponse.json(orders, { headers: corsHeaders });
   } catch (error) {
-    console.error('Erreur lors de la récupération des commandes:', error);
+    logger.error('GET /api/orders failed', error, '[Orders]');
     return NextResponse.json(
       { error: 'Erreur lors de la récupération des commandes' },
-      { status: 500 }
+      { status: 500, headers: corsHeaders }
     );
   }
 }

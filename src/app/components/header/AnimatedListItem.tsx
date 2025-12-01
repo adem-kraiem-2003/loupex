@@ -1,20 +1,17 @@
 'use client';
 
-import { useState, useRef, useEffect, memo, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, memo, useMemo } from 'react';
 
 export interface AnimatedListItemProps {
-  item: any;
-  onRemove: (id: string) => void;
   index: number;
   children: React.ReactNode;
 }
 
 export const AnimatedListItem = memo(({ 
-  item, 
-  onRemove, 
   index, 
   children 
 }: AnimatedListItemProps) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isRemoving, setIsRemoving] = useState(false);
   const [isEntering, setIsEntering] = useState(true);
   const elementRef = useRef<HTMLDivElement>(null);
@@ -31,11 +28,6 @@ export const AnimatedListItem = memo(({
 
     return () => clearTimeout(timer);
   }, [index]);
-
-  const handleRemove = useCallback((id: string) => {
-    setIsRemoving(true);
-    onRemove(id);
-  }, [onRemove]);
 
   const animationStyle = useMemo(() => {
     if (isRemoving) {
@@ -80,10 +72,7 @@ export const AnimatedListItem = memo(({
     </div>
   );
 }, (prevProps, nextProps) => {
-  return (
-    prevProps.item.id === nextProps.item.id &&
-    prevProps.index === nextProps.index
-  );
+  return prevProps.index === nextProps.index;
 });
 
 AnimatedListItem.displayName = 'AnimatedListItem';

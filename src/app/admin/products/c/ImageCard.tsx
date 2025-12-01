@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import OptimizedImage from '../../../components/OptimizedImage';
 import { Palette } from 'lucide-react';
 
 interface ImageCardProps {
@@ -65,13 +66,17 @@ export const ImageCard = React.memo(({
     >
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden bg-gray-50">
-        <img
+        <OptimizedImage
           src={imageUrl}
           alt={`Produit ${index + 1}`}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 300px"
+          quality={75}
+          loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              'https://via.placeholder.com/300x300?text=Image+Erreur';
+            const img = e.target as HTMLImageElement;
+            img.src = 'https://via.placeholder.com/300x300?text=Image+Erreur';
           }}
         />
         

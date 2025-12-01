@@ -1,7 +1,8 @@
 // src/app/api/users/route.ts (ou le chemin de votre fichier d'API)
 
 import { NextResponse } from "next/server";
-import clientPromise from "../../../lib/mongodb"; // Assurez-vous que ce chemin est correct
+import clientPromise from "../../../lib/mongodb";
+import { logger } from "../../../lib/logger";
 
 export async function POST(req: Request) {
     try {
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
             lastName: user.lastName
         });
     } catch (error) {
-        console.error("Erreur lors de la récupération des informations utilisateur via POST:", error);
+        logger.error('POST /api/auth/user failed', error, '[Auth]');
         return NextResponse.json(
             { error: "Erreur lors de la récupération des informations utilisateur" },
             { status: 500 }
@@ -40,7 +41,7 @@ export async function GET() {
         // Retourne la liste des utilisateurs. Si aucun, retourne un tableau vide []
         return NextResponse.json(users);
     } catch (error) {
-        console.error("Erreur lors de la récupération de tous les utilisateurs via GET:", error);
+        logger.error('GET /api/auth/user failed', error, '[Auth]');
         return NextResponse.json(
             { error: "Erreur lors de la récupération de la liste des utilisateurs" },
             { status: 500 }

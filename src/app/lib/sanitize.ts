@@ -3,7 +3,7 @@
  * Fournit des fonctions pour nettoyer les entrées utilisateur
  */
 
-// Configuration des tags et attributs autorisés
+import { logger } from './logger';
 const ALLOWED_TAGS = {
   b: {},
   i: {},
@@ -50,9 +50,9 @@ export function sanitizeHTML(dirty: string): string {
 
   // Client: utiliser DOMPurify si disponible
   try {
-    // @ts-ignore - DOMPurify peut ne pas être disponible lors du build
+    // @ts-expect-error - DOMPurify may be undefined at runtime
     if (typeof DOMPurify !== 'undefined') {
-      // @ts-ignore
+      // @ts-expect-error - DOMPurify type not available
       return DOMPurify.sanitize(dirty, { 
         ALLOWED_TAGS: Object.keys(ALLOWED_TAGS),
         ALLOWED_ATTR: Object.keys(ALLOWED_ATTRIBUTES),
@@ -61,8 +61,8 @@ export function sanitizeHTML(dirty: string): string {
         IN_PLACE: false,
       });
     }
-  } catch (e) {
-    console.warn('DOMPurify non disponible, utilisation de la sanitization basique');
+  } catch {
+    logger.warn('DOMPurify not available - using basic sanitization', {}, '[Sanitize]');
   }
 
   return sanitizeHTMLServer(dirty);
@@ -72,6 +72,7 @@ export function sanitizeHTML(dirty: string): string {
  * Sanitization côté serveur - approche basique
  * Supprime les balises script et on* attributes
  */
+
 function sanitizeHTMLServer(dirty: string): string {
   // Supprimer les balises script
   let clean = dirty.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
@@ -212,7 +213,7 @@ export function validateAndSanitizeURL(url: string): {
       errors.push('Les URLs javascript ne sont pas autorisées');
       sanitized = '';
     }
-  } catch (e) {
+  } catch {
     errors.push('URL invalide');
   }
 

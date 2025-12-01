@@ -1,6 +1,7 @@
 import clientPromise from "../../../lib/mongodb";
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
+import { logger } from "../../../lib/logger";
 
 // GET - Récupérer un produit par ID
 export async function GET(request, { params }) {
@@ -35,7 +36,7 @@ export async function GET(request, { params }) {
     });
 
   } catch (error) {
-    console.error("Erreur GET /api/products/[id]:", error);
+    logger.error('GET /api/products/[id] failed', error, '[Products]');
     return NextResponse.json(
       { error: "Erreur lors de la récupération du produit" },
       { status: 500 }
@@ -111,7 +112,7 @@ export async function PUT(request, { params }) {
     });
 
   } catch (error) {
-    console.error("Erreur PUT /api/products/[id]:", error);
+    logger.error('PUT /api/products/[id] failed', error, '[Products]');
     return NextResponse.json(
       { error: "Erreur lors de la mise à jour du produit" },
       { status: 500 }
@@ -152,7 +153,7 @@ export async function DELETE(request, { params }) {
     });
 
   } catch (error) {
-    console.error("Erreur DELETE /api/products/[id]:", error);
+    logger.error('DELETE /api/products/[id] failed', error, '[Products]');
     return NextResponse.json(
       { error: "Erreur lors de la suppression du produit" },
       { status: 500 }

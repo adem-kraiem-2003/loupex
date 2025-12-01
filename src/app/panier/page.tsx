@@ -2,6 +2,7 @@
 
 import { ShoppingBag } from 'lucide-react';
 import { useCart } from "@/app/hooks/useCart";
+import type { CartProduct } from "@/app/hooks/useCart";
 import CartListItemAnimated from './anim';
 import AnimatedPage from '../components/AnimatedPage';
 
@@ -11,7 +12,7 @@ export default function PanierPage() {
   const sousTotal = totalAmount + reduction;
   
   // Fonction pour générer une clé unique pour chaque variante
-  const generateItemKey = (item: any) => {
+  const generateItemKey = (item: CartProduct) => {
     return `${item.id}-${item.size || 'no-size'}-${item.color || 'no-color'}-${item.image || 'no-image'}`;
   };
   

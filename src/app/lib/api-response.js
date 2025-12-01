@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logger } from './logger';
 
 // Réponse de succès standardisée
 export const successResponse = (data, message = "Opération réussie", status = 200) => {
@@ -75,7 +76,7 @@ export const paginatedResponse = (data, pagination, message = "Données récupé
 
 // Handler d'erreur global
 export const handleApiError = (error, operation = "opération") => {
-  console.error(`Erreur lors de ${operation}:`, error);
+  logger.error(`${operation} failed`, error, '[API]');
   
   // Erreurs MongoDB spécifiques
   if (error.code === 11000) {

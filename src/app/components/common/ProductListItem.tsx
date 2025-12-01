@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
+import OptimizedImage from '../OptimizedImage';
 import ImageShimmer from '../ImageShimmer';
 
 interface ProductListItemProps {
@@ -34,7 +34,7 @@ export default function ProductListItem({
         {/* Image container avec aspect ratio fixe et effet de chargement */}
         <div className="relative w-16 h-16 md:w-20 md:h-20 flex-shrink-0 overflow-hidden rounded-md">
           {isImageLoading && <ImageShimmer className="rounded-md" />}
-          <Image
+          <OptimizedImage
             src={imageUrl} 
             alt={title} 
             fill

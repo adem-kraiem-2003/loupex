@@ -1,18 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
+// Optimisé pour SSR - évite le flash mobile→desktop
 export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
+  // Utiliser useSyncExternalStore pour une meilleure hydratation
+  const getSnapshot = () => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(query).matches;
+  };
 
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    if (media.matches !== matches) {
-      setMatches(media.matches);
-    }
+  const getServerSnapshot = () => {
+    // Assume desktop pour SSR (évite le layout shift)
+    if (query.includes('min-width: 768px')) return true;
+    return false;
+  };
 
-    const listener = () => setMatches(media.matches);
-    window.addEventListener('resize', listener);
-    return () => window.removeEventListener('resize', listener);
-  }, [matches, query]);
+  const subscribe = (callback: () => void) => {
+    if (typeof window === 'undefined') return () => {};
+    const mediaQuery = window.matchMedia(query);
+    mediaQuery.addEventListener('change', callback);
+    return () => mediaQuery.removeEventListener('change', callback);
+  };
 
-  return matches;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

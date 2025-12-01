@@ -6,6 +6,7 @@ export const validateForm = (form: FormData): { isValid: boolean; errors: FormEr
     nom: '',
     prenom: '',
     telephone: '',
+    telephoneConfirm: '',
     gouvernorat: '',
     ville: '',
     adresse: '',
@@ -24,6 +25,16 @@ export const validateForm = (form: FormData): { isValid: boolean; errors: FormEr
   const phoneRegex = /^[0-9]{8}$/;
   if (!phoneRegex.test(form.telephone)) {
     errors.telephone = 'Le numéro doit contenir exactement 8 chiffres';
+    isValid = false;
+  }
+
+  if (!phoneRegex.test(form.telephoneConfirm)) {
+    errors.telephoneConfirm = 'Le numéro doit contenir exactement 8 chiffres';
+    isValid = false;
+  }
+
+  if (form.telephone !== form.telephoneConfirm) {
+    errors.telephoneConfirm = 'Les numéros de téléphone ne correspondent pas';
     isValid = false;
   }
 

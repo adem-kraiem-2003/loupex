@@ -1,5 +1,3 @@
-'use client';
-
 export default function AdminSettings() {
   return (
     <div className="p-6">

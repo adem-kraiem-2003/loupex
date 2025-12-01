@@ -140,12 +140,7 @@ export default function Favorites() {
         </div>
         
         {visibleFavorites.map((item, index) => (
-          <AnimatedListItem
-            key={item.id}
-            item={item}
-            index={index}
-            onRemove={handleRemove}
-          >
+          <AnimatedListItem key={item.id} index={index}>
             <ProductListItem
               id={item.id}
               title={item.title}

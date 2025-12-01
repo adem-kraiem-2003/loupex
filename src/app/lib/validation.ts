@@ -36,7 +36,7 @@ function decodeAllEncodings(str: string): string {
     decoded = decoded.replace(/&#(\d+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 10));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -45,7 +45,7 @@ function decodeAllEncodings(str: string): string {
     decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -72,7 +72,7 @@ function decodeAllEncodings(str: string): string {
     decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (_, hex) => {
       try {
         return String.fromCharCode(parseInt(hex, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -81,7 +81,7 @@ function decodeAllEncodings(str: string): string {
     decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -90,7 +90,7 @@ function decodeAllEncodings(str: string): string {
     decoded = decoded.replace(/\\([0-7]{1,3})/g, (_, octal) => {
       try {
         return String.fromCharCode(parseInt(octal, 8));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -102,7 +102,7 @@ function decodeAllEncodings(str: string): string {
 /**
  * Valide un produit avant sauvegarde
  */
-export function validateProductData(data: any, options: ValidationOptions = {}) {
+export function validateProductData(data: Record<string, unknown>, options: ValidationOptions = {}) {
   const config = { ...DEFAULT_OPTIONS, ...options };
   const errors: { field: string; message: string }[] = [];
 
@@ -171,30 +171,30 @@ export function validateProductData(data: any, options: ValidationOptions = {}) 
 /**
  * Nettoie les données d'un produit
  */
-function sanitizeProductData(data: any) {
+function sanitizeProductData(data: Record<string, unknown>) {
   return {
-    name: (data.name || '').trim().slice(0, 200),
-    description: (data.description || '').trim().slice(0, 5000),
+    name: (typeof data.name === 'string' ? data.name : '').trim().slice(0, 200),
+    description: (typeof data.description === 'string' ? data.description : '').trim().slice(0, 5000),
     price: Number(data.price) || 0,
     originalPrice: Number(data.originalPrice) || Number(data.price) || 0,
-    category: (data.category || '').trim(),
-    subcategory: (data.subcategory || '').trim(),
-    brand: (data.brand || '').trim(),
-    sizes: Array.isArray(data.sizes) ? data.sizes.map((s: any) => String(s).trim()) : [],
-    colors: Array.isArray(data.colors) ? data.colors.map((c: any) => String(c).trim()) : [],
-    images: Array.isArray(data.images) ? data.images.filter((img: any) => typeof img === 'string') : [],
+    category: (typeof data.category === 'string' ? data.category : '').trim(),
+    subcategory: (typeof data.subcategory === 'string' ? data.subcategory : '').trim(),
+    brand: (typeof data.brand === 'string' ? data.brand : '').trim(),
+    sizes: Array.isArray(data.sizes) ? data.sizes.map((s: unknown) => String(s).trim()) : [],
+    colors: Array.isArray(data.colors) ? data.colors.map((c: unknown) => String(c).trim()) : [],
+    images: Array.isArray(data.images) ? data.images.filter((img: unknown) => typeof img === 'string') : [],
     quantity: Math.max(0, Number(data.quantity) || 0),
-    sku: (data.sku || '').trim(),
+    sku: (typeof data.sku === 'string' ? data.sku : '').trim(),
     featured: Boolean(data.featured),
     discount: Math.max(0, Math.min(100, Number(data.discount) || 0)),
-    tags: Array.isArray(data.tags) ? data.tags.map((t: any) => String(t).trim()) : [],
+    tags: Array.isArray(data.tags) ? data.tags.map((t: unknown) => String(t).trim()) : [],
   };
 }
 
 /**
  * Valide une catégorie
  */
-export function validateCategoryData(data: any) {
+export function validateCategoryData(data: Record<string, unknown>) {
   const errors: { field: string; message: string }[] = [];
 
   // Valider le nom
@@ -216,7 +216,7 @@ export function validateCategoryData(data: any) {
   // Valider la description (optionnel)
   if (data.description && typeof data.description !== 'string') {
     errors.push({ field: 'description', message: 'La description doit être une chaîne' });
-  } else if (data.description && data.description.length > 1000) {
+  } else if (typeof data.description === 'string' && data.description.length > 1000) {
     errors.push({ field: 'description', message: 'La description ne doit pas dépasser 1000 caractères' });
   }
 
@@ -235,13 +235,13 @@ export function validateCategoryData(data: any) {
 /**
  * Nettoie les données d'une catégorie
  */
-function sanitizeCategoryData(data: any) {
+function sanitizeCategoryData(data: Record<string, unknown>) {
   return {
-    name: (data.name || '').trim().slice(0, 100),
-    description: (data.description || '').trim().slice(0, 1000),
-    image: (data.image || '').trim(),
+    name: (typeof data.name === 'string' ? data.name : '').trim().slice(0, 100),
+    description: (typeof data.description === 'string' ? data.description : '').trim().slice(0, 1000),
+    image: (typeof data.image === 'string' ? data.image : '').trim(),
     subcategories: Array.isArray(data.subcategories) 
-      ? data.subcategories.map((s: any) => String(s).trim()).filter((s: string) => s)
+      ? data.subcategories.map((s: unknown) => String(s).trim()).filter((s: string) => s)
       : [],
   };
 }
@@ -249,7 +249,7 @@ function sanitizeCategoryData(data: any) {
 /**
  * Valide les données d'enregistrement utilisateur
  */
-export function validateUserData(data: any) {
+export function validateUserData(data: Record<string, unknown>) {
   const errors: { field: string; message: string }[] = [];
 
   // Valider l'email
@@ -330,5 +330,5 @@ export function validatePassword(password: string): {
 export interface ValidationResult {
   valid: boolean;
   errors: Array<{ field: string; message: string }>;
-  sanitized?: any;
+  sanitized?: Record<string, unknown>;
 }

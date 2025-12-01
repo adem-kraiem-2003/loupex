@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle } from 'lucide-react';
+import Link from 'next/link';
 
 export default function SuccessScreen() {
   return (
@@ -17,21 +18,21 @@ export default function SuccessScreen() {
           </p>
           
           <div className="space-y-3">
-            <a 
-              href="/" 
+            <Link 
+              href="/home" 
               className="block w-full bg-gray-900 text-white px-8 py-4 rounded-xl 
                 hover:bg-gray-800 transition-all duration-300 font-semibold shadow-lg 
                 hover:shadow-xl transform hover:-translate-y-0.5"
             >
               Retour à l&apos;accueil
-            </a>
-            <a 
-              href="/products" 
+            </Link>
+            <Link 
+              href="/collection" 
               className="block w-full bg-white border-2 border-gray-900 text-gray-900 px-8 py-4 
                 rounded-xl hover:bg-gray-900 hover:text-white transition-all duration-300 font-semibold"
             >
               Continuer mes achats
-            </a>
+            </Link>
           </div>
         </div>
       </div>

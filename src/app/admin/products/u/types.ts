@@ -1,3 +1,14 @@
+// ============================================================================
+// VARIANTE DE STOCK (Taille + Couleur)
+// ============================================================================
+export interface StockVariant {
+  size: string;
+  colorHex: string;
+  colorName: string;
+  stock: number;
+  sku?: string;
+}
+
 export interface Product {
   _id: string;
   name: string;
@@ -16,6 +27,8 @@ export interface Product {
   featured?: boolean;
   createdAt?: string;
   updatedAt?: string;
+  // ✅ Nouveau: Stock par variante (taille + couleur)
+  stockVariants?: StockVariant[];
 }
 
 export interface Category {
@@ -38,4 +51,39 @@ export interface FormData {
 export interface ColorObject {
   hex: string;
   name: string;
+}
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+
+/**
+ * Calcule le stock total à partir des variantes
+ */
+export function calculateTotalStock(variants: StockVariant[]): number {
+  return variants.reduce((total, v) => total + v.stock, 0);
+}
+
+/**
+ * Vérifie si une variante spécifique est en stock
+ */
+export function isVariantInStock(
+  variants: StockVariant[], 
+  size: string, 
+  colorHex: string
+): boolean {
+  const variant = variants.find(v => v.size === size && v.colorHex === colorHex);
+  return variant ? variant.stock > 0 : false;
+}
+
+/**
+ * Obtient le stock d'une variante spécifique
+ */
+export function getVariantStock(
+  variants: StockVariant[], 
+  size: string, 
+  colorHex: string
+): number {
+  const variant = variants.find(v => v.size === size && v.colorHex === colorHex);
+  return variant?.stock ?? 0;
 }

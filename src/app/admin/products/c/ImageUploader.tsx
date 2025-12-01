@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useCallback } from 'react';
+import OptimizedImage from '../../../components/OptimizedImage';
 import { Loader } from 'lucide-react';
 
 interface ImageUploaderProps {
@@ -124,13 +125,15 @@ export const ImageUploader = React.memo(({
                 key={index}
                 className="relative border-2 border-blue-300 bg-blue-50 rounded-lg p-2"
               >
-                <img
+                <OptimizedImage
                   src={imageUrl}
                   alt={`Produit ${index + 1}`}
+                  width={80}
+                  height={80}
                   className="w-full h-20 object-cover rounded-md"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://via.placeholder.com/300x300?text=Image+Erreur';
+                    const img = e.target as HTMLImageElement;
+                    img.src = 'https://via.placeholder.com/300x300?text=Image+Erreur';
                   }}
                 />
                 <button

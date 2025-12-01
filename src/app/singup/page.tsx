@@ -1,17 +1,19 @@
-'use client'
+'use client';
+
 import React, { useState } from 'react';
-import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
+import { Mail, User } from 'lucide-react';
 import { signIn, getSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import AnimatedPage from "../components/AnimatedPage";
+import { logger } from '../lib/logger';
+import { API_ROUTES, apiPost } from '@/app/lib/api-routes';
+import AnimatedPage from '../components/AnimatedPage';
+import { FormInput, PasswordInput, AuthButton } from '../components/auth';
 
 // Suppression de l'import de getUserRole
 
 export default function AuthPage() {
   const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
@@ -30,23 +32,23 @@ export default function AuthPage() {
     });
   };
 
-  const redirectToDashboard = (userSession: any) => {
+  const redirectToDashboard = (userSession: { role?: string; email?: string | null; firstName?: string; lastName?: string }) => {
     // La redirection se base directement sur le rôle trouvé dans l'objet user de la session
     const userRole = userSession?.role || 'USER';
     
     // Le localStorage est mis à jour avec les infos de la session
     localStorage.setItem('userSession', JSON.stringify({
-        email: userSession.email,
+        email: userSession.email || '',
         firstName: userSession.firstName,
         lastName: userSession.lastName,
         role: userRole
     }));
 
     if (userRole === 'SUPER_ADMIN') {
-      console.log('➡️ Redirection SUPER_ADMIN vers /admin/products');
+      logger.auth('Redirecting SUPER_ADMIN to /admin/products', { email: userSession.email });
       router.push('/admin/products');
     } else {
-      console.log('➡️ Redirection USER vers /home');
+      logger.auth('Redirecting USER to /home', { email: userSession.email });
       router.push('/home');
     }
   };
@@ -63,23 +65,12 @@ export default function AuthPage() {
           return;
         }
 
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password,
-            firstName: formData.firstName,
-            lastName: formData.lastName,
-          }),
+        await apiPost(API_ROUTES.AUTH.REGISTER(), {
+          email: formData.email,
+          password: formData.password,
+          firstName: formData.firstName,
+          lastName: formData.lastName,
         });
-
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.message || 'Erreur lors de l\'inscription');
-        }
 
         const signInResult = await signIn('credentials', {
           email: formData.email,
@@ -93,15 +84,13 @@ export default function AuthPage() {
 
         const session = await getSession();
 
-        console.log('🔍 DEBUG INSCRIPTION:');
-        console.log('Session complète:', session);
-        console.log('Session.user.role:', session?.user?.role);
+        logger.debug('Sign up completed', { email: session?.user?.email, role: session?.user?.role }, '[Auth]');
         
         if (session?.user) {
           // Utilise la nouvelle fonction de redirection simplifiée
           redirectToDashboard(session.user);
         } else {
-            console.error('❌ Pas de session trouvée après inscription');
+            logger.error('No session after sign up', new Error('Session missing'), '[Auth]');
             setError('Erreur de session. Veuillez vous connecter manuellement.');
         }
 
@@ -126,22 +115,20 @@ export default function AuthPage() {
         // Suppression de l'appel à getUserRole ici.
         // On se fie uniquement à l'objet session.user
         
-        console.log('🔍 DEBUG CONNEXION:');
-        console.log('Session complète:', session);
-        console.log('Session.user:', session?.user);
-        console.log('Session.user.role:', session?.user?.role);
+        logger.debug('Sign in completed', { email: session?.user?.email, role: session?.user?.role }, '[Auth]');
 
         if (session?.user) {
           // Utilise la nouvelle fonction de redirection simplifiée
           redirectToDashboard(session.user);
         } else {
-          console.error('❌ Pas de session trouvée après connexion');
+          logger.error('No session after sign in', new Error('Session missing'), '[Auth]');
           setError('Erreur de session');
         }
       }
-    } catch (error: any) {
-      console.error('❌ Erreur:', error);
-      setError(error.message || 'Une erreur est survenue');
+    } catch (error: Error | unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue';
+      logger.error('Auth form error', error, '[Auth]');
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -185,112 +172,56 @@ export default function AuthPage() {
         <div className="space-y-6">
           {isSignUp && (
             <div className="grid grid-cols-2 gap-4">
-              <div className="relative">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Prénom
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-black" size={18} />
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleInputChange}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-transparent transition-all duration-200"
-                    placeholder="Jean"
-                    required
-                  />
-                </div>
-              </div>
-              
-              <div className="relative">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nom
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-black" size={18} />
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-transparent transition-all duration-200"
-                    placeholder="Dupont"
-                    required
-                  />
-                </div>
-              </div>
+              <FormInput
+                label="Prénom"
+                name="firstName"
+                type="text"
+                value={formData.firstName}
+                onChange={handleInputChange}
+                placeholder="Jean"
+                icon={<User size={18} />}
+                required
+              />
+              <FormInput
+                label="Nom"
+                name="lastName"
+                type="text"
+                value={formData.lastName}
+                onChange={handleInputChange}
+                placeholder="Dupont"
+                icon={<User size={18} />}
+                required
+              />
             </div>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-black" size={18} />
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-transparent transition-all duration-200"
-                placeholder="votre@email.com"
-                required
-              />
-            </div>
-          </div>
+          <FormInput
+            label="Email"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleInputChange}
+            placeholder="votre@email.com"
+            icon={<Mail size={18} />}
+            required
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Mot de passe
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-black" size={18} />
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
-                onChange={handleInputChange}
-                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-transparent transition-all duration-200"
-                placeholder="••••••••"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
+          <PasswordInput
+            label="Mot de passe"
+            name="password"
+            value={formData.password}
+            onChange={handleInputChange}
+            required
+          />
 
           {isSignUp && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Confirmer le mot de passe
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-black" size={18} />
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  name="confirmPassword"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                  className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-transparent transition-all duration-200"
-                  placeholder="••••••••"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
+            <PasswordInput
+              label="Confirmer le mot de passe"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleInputChange}
+              required
+            />
           )}
 
           {!isSignUp && (
@@ -304,13 +235,7 @@ export default function AuthPage() {
             </div>
           )}
 
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="w-full bg-black hover:bg-gray-900 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 hover:shadow-[0_0_15px_rgba(255,215,0,0.3)] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Chargement...' : (isSignUp ? 'Créer le compte' : 'Se connecter')}
-          </button>
+          <AuthButton loading={loading} isSignUp={isSignUp} onClick={handleSubmit} />
         </div>
 
         <div className="text-center mt-6">

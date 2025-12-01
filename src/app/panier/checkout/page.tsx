@@ -3,6 +3,8 @@
 
 import { useState } from 'react';
 import { useCart } from '@/app/hooks/useCart';
+import { logger } from '../../lib/logger';
+import { API_ROUTES, apiPost } from '@/app/lib/api-routes';
 import { FormData, FormErrors } from './checkout.types';
 import { validateForm } from './validation';
 import PersonalInfoSection from './components/PersonalInfoSection';
@@ -18,6 +20,7 @@ export default function CheckoutPage() {
     nom: '',
     prenom: '',
     telephone: '',
+    telephoneConfirm: '',
     gouvernorat: '',
     ville: '',
     adresse: '',
@@ -27,6 +30,7 @@ export default function CheckoutPage() {
     nom: '',
     prenom: '',
     telephone: '',
+    telephoneConfirm: '',
     gouvernorat: '',
     ville: '',
     adresse: '',
@@ -39,7 +43,7 @@ export default function CheckoutPage() {
   ) => {
     const { name, value } = e.target;
     
-    if (name === 'telephone') {
+    if (name === 'telephone' || name === 'telephoneConfirm') {
       const numericValue = value.replace(/[^0-9]/g, '').slice(0, 8);
       setForm({ ...form, [name]: numericValue });
     } else if (name === 'gouvernorat') {
@@ -71,44 +75,39 @@ export default function CheckoutPage() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      // ✅ apiPost retourne directement les données JSON (throw si erreur)
+      const response = await apiPost(API_ROUTES.ORDERS.CREATE(), {
+        customerInfo: {
+          nom: form.nom,
+          prenom: form.prenom,
+          telephone: `+216${form.telephone}`,
+          adresse: `${form.adresse}, ${form.ville}, ${form.gouvernorat}`,
+          paiement: form.paiement
         },
-        body: JSON.stringify({
-          customerInfo: {
-            nom: form.nom,
-            prenom: form.prenom,
-            telephone: `+216${form.telephone}`,
-            adresse: `${form.adresse}, ${form.ville}, ${form.gouvernorat}`,
-            paiement: form.paiement
-          },
-          items: cart,
-          totalAmount
-        }),
+        items: cart,
+        totalAmount
       });
 
-      if (!response.ok) {
-        throw new Error('Erreur lors de la création de la commande');
+      // ✅ Si on arrive ici, la commande a réussi (apiPost throw si erreur)
+      if (response) {
+        clearCart();
+        setForm({
+          nom: '',
+          prenom: '',
+          telephone: '',
+          telephoneConfirm: '',
+          gouvernorat: '',
+          ville: '',
+          adresse: '',
+          paiement: 'livraison',
+        });
+        
+        setSubmitted(true);
+        // Scroll vers le haut pour voir le message de succès
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-
-      clearCart();
-      setForm({
-        nom: '',
-        prenom: '',
-        telephone: '',
-        gouvernorat: '',
-        ville: '',
-        adresse: '',
-        paiement: 'livraison',
-      });
-      
-      setSubmitted(true);
-      // Scroll vers le haut pour voir le message de succès
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      console.error('Erreur:', error);
+      logger.error('Create order failed', error, '[Checkout]');
       alert('Une erreur est survenue lors de la création de la commande');
     } finally {
       setIsLoading(false);

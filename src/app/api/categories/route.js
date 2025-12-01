@@ -1,24 +1,23 @@
 import clientPromise from "../../lib/mongodb";
 import { NextResponse } from "next/server";
+import { logger } from "../../lib/logger";
 import {
   validateSecurityMiddleware,
-  validateXSS,
   getClientIP,
   logSecurityEvent,
-  RATE_LIMITS,
 } from "../../lib/security-middleware";
 import { 
   CategoryCreateSchema, 
   validateData 
 } from "../../lib/validations-zod";
 import { 
-  successResponse, 
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
 
-// Modèle de catégorie
-const CATEGORY_TEMPLATE = {
+// Schéma de catégorie
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const categoryExample = {
   name: "",
   slug: "",
   description: "",
@@ -73,7 +72,7 @@ export async function GET(request) {
     });
 
   } catch (error) {
-    console.error("Erreur GET /api/categories:", error);
+    logger.error('GET /api/categories failed', error, '[Categories]');
     return NextResponse.json(
       { error: "Erreur lors de la récupération des catégories" },
       { status: 500 }
@@ -193,7 +192,7 @@ export async function POST(request) {
     );
 
   } catch (error) {
-    console.error("Erreur POST /api/categories:", error);
+    logger.error('POST /api/categories failed', error, '[Categories]');
     return errorResponse(
       'Erreur serveur',
       500,

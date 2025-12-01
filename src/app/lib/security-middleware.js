@@ -23,7 +23,7 @@ export function decodeAllEncodings(str) {
     decoded = decoded.replace(/&#(\d+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 10));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -32,7 +32,7 @@ export function decodeAllEncodings(str) {
     decoded = decoded.replace(/&#x([0-9a-fA-F]+);/g, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -52,7 +52,7 @@ export function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\x([0-9a-fA-F]{2})/gi, (_, hex) => {
       try {
         return String.fromCharCode(parseInt(hex, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -61,7 +61,7 @@ export function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\u([0-9a-fA-F]{4})/gi, (_, code) => {
       try {
         return String.fromCharCode(parseInt(code, 16));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -70,7 +70,7 @@ export function decodeAllEncodings(str) {
     decoded = decoded.replace(/\\([0-7]{1,3})/g, (_, octal) => {
       try {
         return String.fromCharCode(parseInt(octal, 8));
-      } catch (e) {
+      } catch {
         return _;
       }
     });
@@ -142,15 +142,19 @@ export function validateObjectXSS(obj, excludeFields = []) {
 // 2. CSRF PROTECTION - Tokens CSRF
 // ============================================================================
 
-const csrfTokens = new Map(); // Stockage simple (remplacer par Redis en prod)
+// Utiliser globalThis pour persister entre les recompilations en dev
+// @ts-ignore
+const csrfTokens = globalThis.__csrfTokens || (globalThis.__csrfTokens = new Map());
 
 /**
  * Génère un token CSRF
  */
 export function generateCSRFToken() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const token = require('crypto').randomBytes(32).toString('hex');
   const expiresAt = Date.now() + 3600000; // 1 heure
   csrfTokens.set(token, expiresAt);
+  console.log(`🔐 Token CSRF généré: ${token.substring(0, 10)}... (${csrfTokens.size} tokens actifs)`);
   return token;
 }
 
@@ -158,18 +162,22 @@ export function generateCSRFToken() {
  * Valide un token CSRF
  */
 export function validateCSRFToken(token) {
+  console.log(`🔍 Validation CSRF: ${token?.substring(0, 10)}... (${csrfTokens.size} tokens en mémoire)`);
+  
   if (!token || !csrfTokens.has(token)) {
+    console.log(`❌ Token non trouvé dans la Map`);
     return { valid: false, error: 'Token CSRF invalide ou expiré' };
   }
   
   const expiresAt = csrfTokens.get(token);
   if (Date.now() > expiresAt) {
     csrfTokens.delete(token);
+    console.log(`❌ Token expiré`);
     return { valid: false, error: 'Token CSRF expiré' };
   }
   
-  // Utiliser une seule fois (optionnel)
-  csrfTokens.delete(token);
+  // ✅ Ne pas supprimer le token - le garder jusqu'à expiration
+  // Cela permet de réutiliser le même token pour plusieurs requêtes
   
   return { valid: true, error: null };
 }
@@ -178,8 +186,21 @@ export function validateCSRFToken(token) {
  * Middleware CSRF pour POST/PUT/DELETE
  */
 export function verifyCRSF(req) {
-  // Récupérer le token du header ou du body
-  const token = req.headers['x-csrf-token'] || req.body?.csrfToken;
+  // Récupérer le token du header (Next.js App Router utilise Headers API)
+  let token = null;
+  
+  // Vérifier si c'est un objet Headers (Next.js App Router)
+  if (req.headers && typeof req.headers.get === 'function') {
+    token = req.headers.get('x-csrf-token');
+  } else if (req.headers) {
+    // Fallback pour les objets simples
+    token = req.headers['x-csrf-token'];
+  }
+  
+  // Aussi vérifier dans le body si disponible
+  if (!token && req.body?.csrfToken) {
+    token = req.body.csrfToken;
+  }
   
   if (!token) {
     return { valid: false, error: 'Token CSRF manquant' };
@@ -192,7 +213,9 @@ export function verifyCRSF(req) {
 // 3. RATE LIMITING - Limiter les tentatives
 // ============================================================================
 
-const rateLimitStore = new Map(); // IP -> { count, resetTime }
+// Utiliser globalThis pour persister entre les recompilations en dev
+// @ts-ignore
+const rateLimitStore = globalThis.__rateLimitStore || (globalThis.__rateLimitStore = new Map());
 
 /**
  * Middleware Rate Limiting
@@ -332,7 +355,7 @@ export async function validateSecurityMiddleware(req, options = {}) {
   const {
     checkXSS = true,
     checkCSRF = false, // Seulement pour POST/PUT/DELETE
-    checkRateLimit = true,
+    checkRateLimitEnabled = true,
     rateLimit = 'api',
     logAttempts = true,
   } = options;
@@ -344,7 +367,7 @@ export async function validateSecurityMiddleware(req, options = {}) {
   const body = req.body || {};
   
   // 1. Vérifier Rate Limit
-  if (checkRateLimit) {
+  if (checkRateLimitEnabled) {
     const limit = RATE_LIMITS[rateLimit] || RATE_LIMITS.api;
     const limitCheck = checkRateLimit(ip, limit.maxRequests, limit.windowMs);
     

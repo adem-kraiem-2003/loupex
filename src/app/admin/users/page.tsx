@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Users as UsersIcon, Loader2, AlertCircle } from 'lucide-react'; // Renommé Users pour éviter un conflit
+import { API_ROUTES, apiGet } from '@/app/lib/api-routes';
 
 // Définir une interface pour vos données utilisateur
 interface User {
@@ -26,22 +27,16 @@ export default function AdminUsers() {
     const fetchUsers = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/auth/user', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Erreur lors de la récupération des utilisateurs');
+        interface UsersResponse {
+          data?: User[];
         }
-
-        const data: User[] = await response.json();
-        setUsers(data);
-      } catch (err: any) {
-        setError(err.message || 'Une erreur inattendue est survenue.');
+        const data = await apiGet<UsersResponse | User[]>(API_ROUTES.AUTH.USER());
+        const isApiResponse = (res: UsersResponse | User[]): res is UsersResponse => 
+          !Array.isArray(res) && typeof res === 'object';
+        setUsers(Array.isArray(data) ? data : (isApiResponse(data) ? data.data || [] : []));
+      } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : 'Une erreur inattendue est survenue.';
+        setError(errorMessage);
       } finally {
         setLoading(false);
       }

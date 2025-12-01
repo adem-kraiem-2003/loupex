@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, memo } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import Image from 'next/image';
 
@@ -57,7 +57,7 @@ const ActionButton = ({
 };
 
 // Composant mémorisé pour les sections secondaires
-const SecondarySection = ({ 
+const SecondarySection = memo(({ 
   section, 
   onClick,
   isDesktop 
@@ -80,9 +80,8 @@ const SecondarySection = ({
         fill
         className="object-cover"
         sizes={isDesktop ? "(min-width: 768px) 40vw, 100vw" : "100vw"}
-        priority={false}
-        quality={75}
         loading="lazy"
+        quality={75}
       />
       <div className={`absolute inset-0 ${
         isDesktop 
@@ -109,7 +108,9 @@ const SecondarySection = ({
       </ActionButton>
     </div>
   </div>
-);
+));
+
+SecondarySection.displayName = 'SecondarySection';
 
 export default function HeroSection({
   title = "Bienvenue chez Loupex",
@@ -212,9 +213,9 @@ export default function HeroSection({
                   fill
                   className="object-cover scale-105 opacity-95 mix-blend-luminosity"
                   priority
+                  fetchPriority="high"
                   sizes="(min-width: 768px) 60vw, 100vw"
                   quality={85}
-                  loading="eager"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-transparent" />
               </div>
@@ -224,9 +225,10 @@ export default function HeroSection({
                   alt="Loupex Collection"
                   fill
                   className="object-cover"
+                  priority
+                  fetchPriority="high"
                   sizes="(min-width: 768px) 60vw, 100vw"
                   quality={75}
-                  loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
               </div>
@@ -242,6 +244,7 @@ export default function HeroSection({
                   fill
                   className="object-cover opacity-95"
                   priority
+                  fetchPriority="high"
                   sizes="100vw"
                   quality={85}
                   loading="eager"

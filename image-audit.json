@@ -1,0 +1,49 @@
+{
+  "timestamp": "2025-11-25T00:39:48.919Z",
+  "total": 8,
+  "optimized": 4,
+  "needsAttention": 4,
+  "issues": [
+    {
+      "file": "app\\components\\SmartImage.tsx",
+      "line": 148,
+      "props": "ref={ref}\r\n          {...props}\r\n          src={imageSrc}\r\n          alt={alt}\r\n          sizes={siz",
+      "missing": [
+        "priority"
+      ],
+      "score": 4
+    },
+    {
+      "file": "app\\components\\herosection.tsx",
+      "line": 240,
+      "props": "src=\"/left-banner-image.jpg\"\r\n                  alt=\"Loupex Logo\"\r\n                  fill\r\n         ",
+      "missing": [
+        "priority"
+      ],
+      "score": 4
+    },
+    {
+      "file": "app\\components\\herosection.tsx",
+      "line": 209,
+      "props": "src=\"/loupex-N.jpg\"\r\n                  alt=\"Loupex Logo\"\r\n                  fill\r\n                  ",
+      "missing": [
+        "priority"
+      ],
+      "score": 4
+    },
+    {
+      "file": "app\\components\\admin\\sidebar.tsx",
+      "line": 47,
+      "props": "src=\"/56.png\" \r\n              alt=\"Loupex Logo\" \r\n              width={32} \r\n              height={3",
+      "missing": [
+        "loading"
+      ],
+      "score": 4
+    }
+  ],
+  "recommendations": {
+    "priority": 3,
+    "sizes": 0,
+    "quality": 0
+  }
+}

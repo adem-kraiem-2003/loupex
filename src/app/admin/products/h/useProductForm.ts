@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { FormData, ColorObject } from '../u/types';
+import { FormData, ColorObject, StockVariant, calculateTotalStock } from '../u/types';
 
 const initialFormData: FormData = {
   name: '',
@@ -19,17 +19,25 @@ export function useProductForm() {
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<ColorObject[]>([]);
+  const [stockVariants, setStockVariants] = useState<StockVariant[]>([]);
 
-  const handleChange = useCallback((field: string, value: any) => {
+  const handleChange = useCallback((field: string, value: unknown) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   }, []);
 
   const handleSizeToggle = useCallback((size: string) => {
-    setSelectedSizes(prev =>
-      prev.includes(size)
+    setSelectedSizes(prev => {
+      const newSizes = prev.includes(size)
         ? prev.filter(s => s !== size)
-        : [...prev, size]
-    );
+        : [...prev, size];
+      
+      // Nettoyer les variantes de stock pour les tailles supprimées
+      if (!newSizes.includes(size)) {
+        setStockVariants(variants => variants.filter(v => v.size !== size));
+      }
+      
+      return newSizes;
+    });
   }, []);
 
   const handleAddColor = useCallback((hex: string, name: string) => {
@@ -40,39 +48,93 @@ export function useProductForm() {
   }, [selectedColors]);
 
   const handleRemoveColor = useCallback((index: number) => {
-    setSelectedColors(prev => prev.filter((_, i) => i !== index));
+    setSelectedColors(prev => {
+      const colorToRemove = prev[index];
+      // Nettoyer les variantes de stock pour la couleur supprimée
+      if (colorToRemove) {
+        setStockVariants(variants => 
+          variants.filter(v => v.colorHex !== colorToRemove.hex)
+        );
+      }
+      return prev.filter((_, i) => i !== index);
+    });
   }, []);
 
   const handleUpdateColorName = useCallback((index: number, name: string) => {
     setSelectedColors(prev => {
       const newColors = [...prev];
-      newColors[index].name = name;
+      const oldColor = newColors[index];
+      newColors[index] = { ...oldColor, name };
+      
+      // Mettre à jour aussi le nom dans les variantes
+      if (oldColor) {
+        setStockVariants(variants => 
+          variants.map(v => 
+            v.colorHex === oldColor.hex ? { ...v, colorName: name } : v
+          )
+        );
+      }
+      
       return newColors;
     });
+  }, []);
+
+  const handleUpdateStockVariants = useCallback((variants: StockVariant[]) => {
+    setStockVariants(variants);
+    
+    // Mettre à jour automatiquement la quantité totale et le statut en stock
+    const totalStock = calculateTotalStock(variants);
+    setFormData(prev => ({
+      ...prev,
+      quantity: totalStock.toString(),
+      inStock: totalStock > 0
+    }));
   }, []);
 
   const resetForm = useCallback(() => {
     setFormData(initialFormData);
     setSelectedSizes([]);
     setSelectedColors([]);
+    setStockVariants([]);
   }, []);
 
-  const loadProduct = useCallback((product: any) => {
+  const loadProduct = useCallback((product: { 
+    _id?: string;
+    name: string;
+    description?: string;
+    price: number;
+    originalPrice?: number;
+    category: string;
+    brand?: string;
+    sizes: string[];
+    colors: string[];
+    quantity?: number;
+    stock?: number;
+    inStock: boolean;
+    discount?: number;
+    featured?: boolean;
+    stockVariants?: StockVariant[];
+  }) => {
+    const quantity = product.quantity ?? product.stock ?? 0;
+    
     setFormData({
       name: product.name,
       description: product.description || '',
       price: product.originalPrice?.toString() || product.price.toString(),
       category: product.category,
       brand: product.brand || '',
-      quantity: product.quantity.toString(),
+      quantity: quantity.toString(),
       inStock: product.inStock,
       discount: product.discount?.toString() || '0',
       featured: product.featured || false
     });
 
-    setSelectedSizes(product.sizes);
+    setSelectedSizes(product.sizes || []);
 
-    const restoredColors = product.colors.map((colorStr: string, index: number) => {
+    const restoredColors = (product.colors || []).map((colorStr: string, index: number) => {
+      if (!colorStr || typeof colorStr !== 'string') {
+        return { hex: '#000000', name: `Couleur ${index + 1}` };
+      }
       const parts = colorStr.split(':');
       return {
         hex: parts[1] || '#000000',
@@ -80,18 +142,24 @@ export function useProductForm() {
       };
     });
     setSelectedColors(restoredColors);
+    
+    // Charger les variantes de stock si elles existent
+    setStockVariants(product.stockVariants || []);
   }, []);
 
   return {
     formData,
     selectedSizes,
     selectedColors,
+    stockVariants,
     handleChange,
     handleSizeToggle,
     handleAddColor,
     handleRemoveColor,
     handleUpdateColorName,
+    handleUpdateStockVariants,
     resetForm,
     loadProduct
   };
 }
+
