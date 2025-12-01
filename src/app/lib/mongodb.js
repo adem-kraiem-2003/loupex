@@ -16,10 +16,13 @@ if (!process.env.MONGODB_URI) {
 
 if (process.env.NODE_ENV === "development") {
   // En développement, utiliser une variable globale pour éviter de multiples connexions
+  // @ts-ignore - globalThis doesn't have _mongoClientPromise type
   if (!global._mongoClientPromise) {
     client = new MongoClient(uri, options);
+    // @ts-ignore
     global._mongoClientPromise = client.connect();
   }
+  // @ts-ignore
   clientPromise = global._mongoClientPromise;
 } else {
   // En production, créer une nouvelle connexion
@@ -40,4 +43,5 @@ export const closeConnection = async () => {
   }
 };
 
+// Export le clientPromise avec type explicite
 export default clientPromise;
