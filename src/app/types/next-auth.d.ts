@@ -3,6 +3,7 @@ import { DefaultSession } from 'next-auth';
 
 declare module 'next-auth' {
   interface User {
+    id?: string;
     role?: 'USER' | 'SUPER_ADMIN';
     firstName?: string;
     lastName?: string;
@@ -10,6 +11,7 @@ declare module 'next-auth' {
   
   interface Session {
     user: {
+      id?: string;
       role?: 'USER' | 'SUPER_ADMIN';
       firstName?: string;
       lastName?: string;
@@ -19,10 +21,12 @@ declare module 'next-auth' {
 
 declare module 'next-auth/jwt' {
   interface JWT {
+    id?: string;
     role?: 'USER' | 'SUPER_ADMIN';
     firstName?: string;
     lastName?: string;
-    exp?: number; // Token expiration timestamp (seconds since epoch)
-    iat?: number; // Token issued at timestamp (seconds since epoch)
+    loginTime?: number;
+    exp?: number;  // Timestamp d'expiration
+    iat?: number;  // Timestamp de création
   }
 }

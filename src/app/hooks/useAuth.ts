@@ -1,202 +1,58 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSession } from 'next-auth/react';
-
-interface UserData {
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  name?: string;
-  role?: string;
-  avatar?: string;
-}
-
-interface AuthState {
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  user: UserData | null;
-  displayName: string;
-}
+import { useCallback } from 'react';
+import { useSession, signOut } from 'next-auth/react';
 
 // ============================================================================
-// Hook useAuth - Gestion centralisée de l'authentification
+// useAuth - VERSION ULTRA SIMPLIFIÉE
+// ⚠️ AUCUNE VÉRIFICATION, AUCUNE REDIRECTION
+// Le middleware protège les routes, ce hook sert UNIQUEMENT pour l'UI
 // ============================================================================
 
-/**
- * Hook personnalisé pour la gestion de l'authentification
- * - Synchronise avec NextAuth (pas de token dans localStorage)
- * - Cache le displayName dans localStorage pour éviter recalculs
- * - Fournit des méthodes pour mettre à jour le profil
- */
-export function useAuth(): AuthState & {
-  updateUserProfile: (updates: Partial<UserData>) => Promise<void>;
-  logout: () => Promise<void>;
-} {
+export function useAuth() {
   const { data: session, status } = useSession();
-  const [userData, setUserData] = useState<UserData | null>(null);
-  const [displayName, setDisplayName] = useState('Connexion');
-  const initializationDone = useRef(false);
 
-  // Initialisation depuis localStorage et session
-  useEffect(() => {
-    if (initializationDone.current) return;
-    initializationDone.current = true;
+  // Données utilisateur pour affichage UI
+  const user = session?.user ? {
+    email: session.user.email || '',
+    name: session.user.name,
+    firstName: session.user.firstName,
+    lastName: session.user.lastName,
+    role: session.user.role,
+  } : null;
 
-    // Charger le displayName depuis localStorage pour instant display
-    const storedDisplayName = localStorage.getItem('userDisplayName');
-    const storedSession = localStorage.getItem('userSession');
-
-    if (storedSession) {
-      try {
-        const parsed = JSON.parse(storedSession);
-        setUserData(parsed);
-        if (storedDisplayName) {
-          setDisplayName(storedDisplayName);
-        } else {
-          // Recalculer et sauvegarder
-          const name = calculateDisplayName(parsed);
-          setDisplayName(name);
-          localStorage.setItem('userDisplayName', name);
-        }
-      } catch (error) {
-        console.error('[useAuth] Erreur parsing localStorage:', error);
-      }
-    }
-  }, []);
-
-  // Synchronisation avec NextAuth session
-  // ⚠️ NextAuth gère le token de manière sécurisée (httpOnly cookies)
-  useEffect(() => {
-    if (session?.user) {
-      interface ExtendedUser {
-        email?: string | null;
-        name?: string | null;
-        image?: string | null;
-        firstName?: string;
-        lastName?: string;
-        role?: string;
-      }
-      const user = session.user as ExtendedUser;
-      const sessionUser: UserData = {
-        email: user.email || '',
-        name: user.name || undefined,
-        firstName: user.firstName || undefined,
-        lastName: user.lastName || undefined,
-        role: user.role || undefined,
-        avatar: user.image || undefined,
-      };
-
-      setUserData(sessionUser);
-
-      // Sauvegarder les données utilisateur dans localStorage (PAS le token)
-      localStorage.setItem('userSession', JSON.stringify(sessionUser));
-
-      // Calculer et sauvegarder displayName
-      const name = calculateDisplayName(sessionUser);
-      setDisplayName(name);
-      localStorage.setItem('userDisplayName', name);
-    } else if (status === 'unauthenticated') {
-      setUserData(null);
-      setDisplayName('Connexion');
-      // Nettoyer localStorage
-      localStorage.removeItem('userSession');
-      localStorage.removeItem('userDisplayName');
-    }
-  }, [session, status]);
-
-  // Mettre à jour le profil utilisateur
-  const updateUserProfile = useCallback(async (updates: Partial<UserData>) => {
-    try {
-      const updated: UserData = { 
-        email: userData?.email || '',
-        ...userData, 
-        ...updates 
-      };
-      setUserData(updated);
-      localStorage.setItem('userSession', JSON.stringify(updated));
-
-      // Recalculer displayName si firstName/lastName a changé
-      if (updates.firstName !== undefined || updates.lastName !== undefined) {
-        const name = calculateDisplayName(updated);
-        setDisplayName(name);
-        localStorage.setItem('userDisplayName', name);
-      }
-
-      // Optionnel: sync avec backend (NextAuth gère l'authentification)
-    } catch (error) {
-      console.error('[useAuth] Erreur updateUserProfile:', error);
-      throw error;
-    }
-  }, [userData]);
+  // Nom à afficher
+  const displayName = user?.firstName && user?.lastName
+    ? `${user.firstName} ${user.lastName}`
+    : user?.name || user?.email?.split('@')[0] || 'Connexion';
 
   // Déconnexion
   const logout = useCallback(async () => {
-    try {
-      // Nettoyer localStorage
-      localStorage.removeItem('userSession');
-      localStorage.removeItem('userDisplayName');
-
-      setUserData(null);
-      setDisplayName('Connexion');
-      // NextAuth gère la session et le token via cookies httpOnly
-    } catch (error) {
-      console.error('[useAuth] Erreur logout:', error);
-    }
+    await signOut({ redirect: true, callbackUrl: '/home' });
   }, []);
 
   return {
     isLoading: status === 'loading',
-    isAuthenticated: !!userData && status === 'authenticated',
-    user: userData,
+    isAuthenticated: status === 'authenticated',
+    user,
     displayName,
-    updateUserProfile,
     logout,
+    // Helpers pour affichage conditionnel UI
+    isAdmin: user?.role === 'SUPER_ADMIN',
+    isUser: user?.role === 'USER',
   };
 }
 
-// ============================================================================
-// Helpers
-// ============================================================================
-
-/**
- * Calcule le nom d'affichage à partir des données utilisateur
- */
-function calculateDisplayName(user: UserData | null): string {
-  if (!user) return 'Connexion';
-
-  if (user.firstName && user.lastName) {
-    return `${user.firstName} ${user.lastName}`;
-  }
-
-  if (user.firstName) {
-    return user.firstName;
-  }
-
-  if (user.name) {
-    return user.name;
-  }
-
-  if (user.email) {
-    return user.email.split('@')[0]; // Partie avant @
-  }
-
-  return 'Connexion';
-}
-
-/**
- * Hook simple pour obtenir juste le displayName (pour optimisation)
- */
+// Hook simple pour juste le nom
 export function useDisplayName(): string {
-  const [displayName, setDisplayName] = useState('Connexion');
-
-  useEffect(() => {
-    // Charger depuis localStorage d'abord (très rapide)
-    const stored = localStorage.getItem('userDisplayName');
-    if (stored) {
-      setDisplayName(stored);
-    }
-  }, []);
-
-  return displayName;
+  const { data: session, status } = useSession();
+  
+  if (status === 'loading' || !session?.user) return 'Connexion';
+  
+  const { firstName, lastName, name, email } = session.user;
+  return firstName && lastName 
+    ? `${firstName} ${lastName}` 
+    : name || email?.split('@')[0] || 'Connexion';
 }
+
+export default useAuth;

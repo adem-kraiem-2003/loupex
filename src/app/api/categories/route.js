@@ -66,10 +66,16 @@ export async function GET(request) {
       category.productCount = productCount;
     }
 
+    // ✅ CACHE HEADERS - Categories GET cached pour 24h
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=86400, s-maxage=172800, stale-while-revalidate=604800"
+    });
+
     return NextResponse.json({
       success: true,
       data: categories
-    });
+    }, { headers });
 
   } catch (error) {
     logger.error('GET /api/categories failed', error, '[Categories]');

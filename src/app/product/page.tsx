@@ -93,9 +93,14 @@ function SingleProductContent() {
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(1);
   const [isColorChanging, setIsColorChanging] = useState(false);
   const [isAddingToCart] = useState(false);
+
+  // ✅ Callback stable pour éviter re-render du QuantitySelector
+  const handleQuantityChange = useCallback((newQuantity: number) => {
+    setQuantity(newQuantity);
+  }, []);
 
   const { addToFavorites, removeFromFavorites, isFavorite } = useFav();
   const { addToCart } = useCart();
@@ -315,7 +320,10 @@ function SingleProductContent() {
 
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-black">Quantité</h3>
-                <QuantitySelector onQuantityChange={setQuantity} />
+                <QuantitySelector 
+                  initialQuantity={quantity}
+                  onQuantityChange={handleQuantityChange} 
+                />
               </div>
 
               <div className="space-y-3 pt-6">

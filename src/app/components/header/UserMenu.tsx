@@ -1,35 +1,19 @@
 'use client';
 
 import { memo, useCallback, useState } from 'react';
-import { User, LogOut, Settings, AlertCircle } from 'lucide-react';
-import { signOut } from 'next-auth/react';
+import { User, LogOut, AlertCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/hooks/useAuth';
 
 interface UserMenuProps {
-  /**
-   * Classe supplémentaire pour le bouton
-   */
   buttonClassName?: string;
-  /**
-   * Afficher l'icône avec le texte
-   */
   showIcon?: boolean;
-  /**
-   * Variant de style ('desktop' | 'mobile')
-   */
   variant?: 'desktop' | 'mobile';
-  /**
-   * Callback optionnel après logout
-   */
   onLogoutComplete?: () => void;
 }
 
 /**
- * Composant UserMenu - Gestion de l'authentification utilisateur
- * Affiche le nom ou "Connexion"
- * Permet de se déconnecter avec confirmation
- * Responsive et optimisé pour desktop/mobile
+ * Composant UserMenu - SIMPLIFIÉ
  */
 const UserMenu = memo(function UserMenu({
   buttonClassName = '',
@@ -44,37 +28,34 @@ const UserMenu = memo(function UserMenu({
 
   // Gérer le clic sur le bouton utilisateur
   const handleUserClick = useCallback(() => {
+    if (isLoggingOut) return;
+    
     if (isAuthenticated) {
       setShowLogoutConfirm(true);
     } else {
       router.push('/singup');
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, router, isLoggingOut]);
 
-  // Gérer la déconnexion
+  // ✅ SIMPLE: Logout - juste appeler logout() qui gère tout
   const handleLogout = useCallback(async () => {
     setIsLoggingOut(true);
+    setShowLogoutConfirm(false);
+    
     try {
-      // Nettoyer côté client
-      await logout();
-
-      // Déconnecter NextAuth
-      await signOut({ redirect: false });
-
-      // Callback optionnel
+      // Callback optionnel avant logout
       if (onLogoutComplete) {
         onLogoutComplete();
       }
-
-      // Rediriger vers l'accueil
-      router.push('/home');
+      
+      // ✅ logout() fait signOut({ redirect: true, callbackUrl: '/home' })
+      await logout();
+      // Pas besoin de router.push, signOut gère la redirection
     } catch (error) {
-      console.error('[UserMenu] Erreur logout:', error);
-    } finally {
+      console.error('[UserMenu] Logout error:', error);
       setIsLoggingOut(false);
-      setShowLogoutConfirm(false);
     }
-  }, [logout, onLogoutComplete, router]);
+  }, [logout, onLogoutComplete]);
 
   // Classe pour le bouton selon le variant
   const defaultButtonClass = variant === 'desktop'
@@ -106,12 +87,12 @@ const UserMenu = memo(function UserMenu({
       </button>
 
       {/* Modal de confirmation de déconnexion */}
-      {showLogoutConfirm && isAuthenticated && (
+      {showLogoutConfirm && isAuthenticated && !isLoggingOut && (
         <>
           {/* Backdrop pour fermer */}
           <div
             className="fixed inset-0 z-40"
-            onClick={() => setShowLogoutConfirm(false)}
+            onClick={() => !isLoggingOut && setShowLogoutConfirm(false)}
             role="presentation"
           />
 
@@ -158,19 +139,7 @@ const UserMenu = memo(function UserMenu({
               </button>
             </div>
 
-            {/* Lien vers les paramètres (optionnel) */}
-            {isAuthenticated && (
-              <button
-                onClick={() => {
-                  setShowLogoutConfirm(false);
-                  router.push('/account/settings');
-                }}
-                className="w-full mt-3 px-4 py-2 flex items-center justify-center gap-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors duration-200"
-              >
-                <Settings size={16} />
-                Paramètres du compte
-              </button>
-            )}
+            
           </div>
         </>
       )}

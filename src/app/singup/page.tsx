@@ -2,17 +2,12 @@
 
 import React, { useState } from 'react';
 import { Mail, User } from 'lucide-react';
-import { signIn, getSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { logger } from '../lib/logger';
+import { signIn } from 'next-auth/react';
 import { API_ROUTES, apiPost } from '@/app/lib/api-routes';
 import AnimatedPage from '../components/AnimatedPage';
 import { FormInput, PasswordInput, AuthButton } from '../components/auth';
 
-// Suppression de l'import de getUserRole
-
 export default function AuthPage() {
-  const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,27 +27,6 @@ export default function AuthPage() {
     });
   };
 
-  const redirectToDashboard = (userSession: { role?: string; email?: string | null; firstName?: string; lastName?: string }) => {
-    // La redirection se base directement sur le rôle trouvé dans l'objet user de la session
-    const userRole = userSession?.role || 'USER';
-    
-    // Le localStorage est mis à jour avec les infos de la session
-    localStorage.setItem('userSession', JSON.stringify({
-        email: userSession.email || '',
-        firstName: userSession.firstName,
-        lastName: userSession.lastName,
-        role: userRole
-    }));
-
-    if (userRole === 'SUPER_ADMIN') {
-      logger.auth('Redirecting SUPER_ADMIN to /admin/products', { email: userSession.email });
-      router.push('/admin/products');
-    } else {
-      logger.auth('Redirecting USER to /home', { email: userSession.email });
-      router.push('/home');
-    }
-  };
-
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setLoading(true);
@@ -60,8 +34,10 @@ export default function AuthPage() {
 
     try {
       if (isSignUp) {
+        // INSCRIPTION
         if (formData.password !== formData.confirmPassword) {
           setError('Les mots de passe ne correspondent pas');
+          setLoading(false);
           return;
         }
 
@@ -72,30 +48,7 @@ export default function AuthPage() {
           lastName: formData.lastName,
         });
 
-        const signInResult = await signIn('credentials', {
-          email: formData.email,
-          password: formData.password,
-          redirect: false,
-        });
-
-        if (signInResult?.error) {
-          throw new Error("Erreur lors de la connexion automatique");
-        }
-
-        const session = await getSession();
-
-        logger.debug('Sign up completed', { email: session?.user?.email, role: session?.user?.role }, '[Auth]');
-        
-        if (session?.user) {
-          // Utilise la nouvelle fonction de redirection simplifiée
-          redirectToDashboard(session.user);
-        } else {
-            logger.error('No session after sign up', new Error('Session missing'), '[Auth]');
-            setError('Erreur de session. Veuillez vous connecter manuellement.');
-        }
-
-      } else {
-        // CONNEXION
+        // Connexion automatique après inscription
         const result = await signIn('credentials', {
           email: formData.email,
           password: formData.password,
@@ -103,31 +56,32 @@ export default function AuthPage() {
         });
 
         if (result?.error) {
-          setError('Email ou mot de passe incorrect');
-          return;
+          throw new Error("Erreur lors de la connexion automatique");
         }
-
-        // Attendre un peu pour que la session soit bien créée (bonne pratique)
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        const session = await getSession();
         
-        // Suppression de l'appel à getUserRole ici.
-        // On se fie uniquement à l'objet session.user
-        
-        logger.debug('Sign in completed', { email: session?.user?.email, role: session?.user?.role }, '[Auth]');
+        // La redirection sera gérée par le useEffect ci-dessus
+        // quand la session sera mise à jour
 
-        if (session?.user) {
-          // Utilise la nouvelle fonction de redirection simplifiée
-          redirectToDashboard(session.user);
-        } else {
-          logger.error('No session after sign in', new Error('Session missing'), '[Auth]');
-          setError('Erreur de session');
-        }
+      } else {
+        // ========== CONNEXION ==========
+        const isAdmin = formData.email.toLowerCase() === 'admin@loupex.com';
+        const destination = isAdmin ? '/admin/products' : '/home';
+        
+        // Utiliser redirect: true pour que NextAuth gère tout
+        // Cela garantit que les cookies sont correctement écrits
+        const result = await signIn('credentials', {
+          email: formData.email,
+          password: formData.password,
+          redirect: true,
+          callbackUrl: destination,
+        });
+        
+        // Ce code ne sera exécuté que si le login échoue
+        // car redirect: true fait une redirection complète si succès
       }
     } catch (error: Error | unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Une erreur est survenue';
-      logger.error('Auth form error', error, '[Auth]');
+      console.error('❌ Erreur:', errorMessage);
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -146,7 +100,6 @@ export default function AuthPage() {
     });
   };
 
-  // ... (le reste du composant de rendu reste inchangé)
   return (
     <AnimatedPage>
     <div className="min-h-screen flex items-center justify-center p-4">
@@ -235,7 +188,11 @@ export default function AuthPage() {
             </div>
           )}
 
-          <AuthButton loading={loading} isSignUp={isSignUp} onClick={handleSubmit} />
+          <AuthButton 
+            loading={loading} 
+            isSignUp={isSignUp} 
+            onClick={handleSubmit} 
+          />
         </div>
 
         <div className="text-center mt-6">

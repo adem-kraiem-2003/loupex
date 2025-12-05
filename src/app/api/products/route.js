@@ -168,6 +168,12 @@ export async function GET(request) {
 
     const totalPages = Math.ceil(totalCount / limit);
 
+    // ✅ CACHE HEADERS - Products GET cached pour 1 heure + 2 heures CDN
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=3600, s-maxage=7200, stale-while-revalidate=86400"
+    });
+
     return NextResponse.json({
       success: true,
       data: products,
@@ -179,7 +185,7 @@ export async function GET(request) {
         hasNext: page < totalPages,
         hasPrev: page > 1
       }
-    });
+    }, { headers });
 
   } catch (error) {
     logger.error('GET /api/products failed', error, '[Products]');

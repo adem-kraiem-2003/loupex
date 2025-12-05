@@ -1,227 +1,114 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { signOut } from 'next-auth/react';
-import { LogOut, AlertCircle } from 'lucide-react';
-import { logger } from '../lib/logger';
-import { API_ROUTES, apiPost } from '@/app/lib/api-routes';
+import { useSession, signOut } from 'next-auth/react';
+import { LogOut, AlertCircle, Shield, User } from 'lucide-react';
 import AdminSidebar from '../components/admin/sidebar';
+
+const SESSION_DURATION = 15 * 60; // 15 minutes
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // ============================================================================
+  // ✅ SESSION = UNIQUEMENT POUR AFFICHAGE UI
+  // Pas de vérification, pas de redirection, le MIDDLEWARE a déjà protégé
+  // ============================================================================
   const { data: session, status } = useSession();
-  const router = useRouter();
-  const [timeLeft, setTimeLeft] = useState<number | null>(null); // null = calcul en cours
+  const [timeLeft, setTimeLeft] = useState<number>(SESSION_DURATION);
   const [showWarning, setShowWarning] = useState(false);
-  const [isSessionExpired, setIsSessionExpired] = useState(false);
 
-  // Protection: Verification du role SUPER_ADMIN
+  // Debug logs (optionnel)
+  useEffect(() => {
+    console.log('[AdminLayout] UI - Status:', status, '| Role:', session?.user?.role || 'N/A');
+  }, [session, status]);
+
+  // ⏱️ Timer de session
   useEffect(() => {
     if (status === 'loading') return;
-
-    if (status === 'unauthenticated') {
-      logger.middleware('denied', { reason: 'Unauthenticated' });
-      router.push('/home');
-      return;
-    }
-
-    if (session?.user?.role !== 'SUPER_ADMIN') {
-      logger.middleware('denied', { reason: 'Insufficient role' });
-      router.push('/home');
-    }
-  }, [session, status, router]);
-
-  // ========== CALCUL DYNAMIQUE DU TEMPS RESTANT ==========
-  useEffect(() => {
-    if (status !== 'authenticated' || session?.user?.role !== 'SUPER_ADMIN') {
-      return;
-    }
-
-    // Récupérer tokenExp depuis la session
-    const tokenExp = (session.user as { tokenExp?: number })?.tokenExp;
     
-    if (!tokenExp) {
-      logger.warn('tokenExp missing in session', {}, '[AdminLayout]');
-      setTimeLeft(null);
-      return;
+    const tokenExp = (session?.user as any)?.tokenExp;
+    if (tokenExp) {
+      const remaining = tokenExp - Math.floor(Date.now() / 1000);
+      if (remaining > 0) setTimeLeft(remaining);
     }
 
-    // Calculer le temps restant RÉEL
-    const calculateTimeLeft = () => {
-      const now = Math.floor(Date.now() / 1000);
-      const remaining = tokenExp - now;
-      
-      logger.debug(`Token status: exp=${new Date(tokenExp * 1000).toISOString()}, remaining=${remaining}s`, {}, '[AdminLayout]');
-      
-      if (remaining <= 0) {
-        logger.middleware('expired');
-        setIsSessionExpired(true);
-        setTimeLeft(0);
-        return 0;
-      }
-      
-      setTimeLeft(remaining);
-      return remaining;
-    };
-
-    // Premier calcul immédiat
-    calculateTimeLeft();
-
-    // Ensuite, mettre à jour chaque seconde
     const interval = setInterval(() => {
-      const remaining = calculateTimeLeft();
-      
-      if (remaining <= 0) {
-        clearInterval(interval);
-        // Déconnexion automatique après 15 min
-        logger.middleware('expired');
-        signOut({ callbackUrl: '/home?reason=session_expired' });
-      }
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          signOut({ callbackUrl: '/singup' });
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => clearInterval(interval);
   }, [status, session]);
 
-  // Afficher l'avertissement quand il reste moins de 2 minutes
   useEffect(() => {
-    if (timeLeft !== null && timeLeft <= 120 && timeLeft > 0) {
-      setShowWarning(true);
-    } else {
-      setShowWarning(false);
-    }
+    setShowWarning(timeLeft <= 120 && timeLeft > 0);
   }, [timeLeft]);
 
-  // Fonction de déconnexion manuelle
   const handleLogout = () => {
-    const confirmed = window.confirm(
-      'Voulez-vous quitter le mode administrateur ?\n\nVous serez déconnecté.'
-    );
-
-    if (confirmed) {
-      logger.auth('Manual logout from admin', { role: session?.user?.role });
+    if (confirm('Quitter le mode administrateur ?')) {
       signOut({ callbackUrl: '/home' });
     }
   };
 
-  // Fonction pour prolonger la session (réinitialise le compteur)
-  const handleExtendSession = async () => {
-    logger.auth('Attempting session extension', { context: '[AdminLayout]' });
-    
-    try {
-      // Appeler une API pour demander un nouveau token
-      await apiPost(API_ROUTES.AUTH.REFRESH(), { role: session?.user?.role });
-
-      logger.auth('Session extended successfully', { context: '[AdminLayout]' });
-      // Actualiser la session
-      const event = new Event('visibilitychange');
-      document.dispatchEvent(event);
-    } catch (error) {
-      logger.error('Session extension failed', error, '[AdminLayout]');
-      alert('Impossible de prolonger la session.');
-    }
-  };
-
-  // Afficher un loader pendant la verification
-  if (status === 'loading' || timeLeft === null) {
+  // ============================================================================
+  // AFFICHAGE - Loader simple pendant chargement
+  // ============================================================================
+  if (status === 'loading') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Vérification...</p>
-        </div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
       </div>
     );
   }
 
-  // Ne rien afficher si pas SUPER_ADMIN (redirection en cours)
-  if (session?.user?.role !== 'SUPER_ADMIN') {
-    return null;
-  }
-
-  // Afficher un message si session expirée
-  if (isSessionExpired) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center bg-white p-8 rounded-lg shadow">
-          <AlertCircle className="mx-auto mb-4 text-red-600" size={48} />
-          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Session expirée</h2>
-          <p className="text-gray-600 mb-6">Votre session administrateur a expiré après 15 minutes.</p>
-          <button
-            onClick={() => router.push('/home')}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
-            Retour à l&apos;accueil
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Formater le temps restant
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
+  const userEmail = session?.user?.email || 'Admin';
 
+  // ============================================================================
+  // ✅ RENDU DIRECT - Le middleware a déjà vérifié l'accès
+  // ============================================================================
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Bandeau d'avertissement session */}
       {showWarning && (
-        <div className="fixed top-0 left-0 right-0 bg-red-600 text-white px-4 py-3 flex items-center justify-between z-50 shadow-lg">
-          <div className="flex items-center gap-2">
-            <AlertCircle size={20} />
-            <span className="font-medium">
-              ⚠️ Session admin expire dans {minutes}:{String(seconds).padStart(2, '0')}
-            </span>
-          </div>
-          <button
-            onClick={handleExtendSession}
-            className="px-3 py-1 bg-white text-red-600 rounded hover:bg-gray-100 text-sm font-medium transition-colors"
-          >
-            Prolonger
-          </button>
+        <div className="fixed top-0 left-0 right-0 bg-red-600 text-white px-4 py-3 flex items-center gap-2 z-50">
+          <AlertCircle size={20} />
+          <span>Session expire dans {minutes}:{String(seconds).padStart(2, '0')}</span>
         </div>
       )}
 
-      {/* Sidebar */}
       <AdminSidebar />
 
-      {/* Contenu principal */}
       <div className="flex-1 overflow-auto">
-        {/* Header avec bouton de deconnexion */}
         <div className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-40">
           <div>
-            <h1 className="text-lg font-semibold text-gray-900">
-              Mode Administrateur
-            </h1>
-            <p className="text-sm text-gray-500">
-              Connecté en tant que {session?.user?.email}
-            </p>
+            <div className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-green-600" />
+              <h1 className="text-lg font-semibold text-gray-900">Administration</h1>
+            </div>
+            <p className="text-sm text-gray-500">{userEmail}</p>
           </div>
           
           <div className="flex items-center gap-4">
-            {/* Compteur de session */}
-            <div className={`text-sm font-mono font-medium ${
-              timeLeft <= 120 ? 'text-red-600' : 'text-gray-600'
-            }`}>
-              Temps: <span>{minutes}:{String(seconds).padStart(2, '0')}</span>
+            <div className={`text-sm font-mono px-3 py-1 rounded ${timeLeft <= 120 ? 'bg-red-100 text-red-700' : 'bg-gray-100'}`}>
+              {minutes}:{String(seconds).padStart(2, '0')}
             </div>
-
-            {/* Bouton de deconnexion */}
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-sm font-medium"
-            >
+            <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm">
               <LogOut size={18} />
-              <span>Quitter</span>
+              Quitter
             </button>
           </div>
         </div>
 
-        {/* Contenu de la page */}
         <div className={showWarning ? 'mt-14' : ''}>
           {children}
         </div>

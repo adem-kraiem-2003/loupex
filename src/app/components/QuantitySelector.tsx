@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, useRef, useEffect, memo } from "react";
 import { Plus, Minus } from "lucide-react";
 
 interface QuantitySelectorProps {
@@ -12,23 +12,26 @@ function QuantitySelector({
   onQuantityChange,
 }: QuantitySelectorProps) {
   const [quantity, setQuantity] = useState(initialQuantity);
+  // ✅ Ref pour tracker si c'est le premier render (évite setState pendant hydration)
+  const isFirstRender = useRef(true);
 
   // ✅ useCallback pour éviter re-création des handlers
   const handleIncrement = useCallback(() => {
-    setQuantity(prev => {
-      const newQty = prev + 1;
-      onQuantityChange(newQty);
-      return newQty;
-    });
-  }, [onQuantityChange]);
+    setQuantity(prev => prev + 1);
+  }, []);
 
   const handleDecrement = useCallback(() => {
-    setQuantity(prev => {
-      const newQty = Math.max(1, prev - 1);
-      onQuantityChange(newQty);
-      return newQty;
-    });
-  }, [onQuantityChange]);
+    setQuantity(prev => Math.max(1, prev - 1));
+  }, []);
+
+  // ✅ Ne notifie le parent que lors des changements APRÈS le mount initial
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return; // Skip le premier render pour éviter setState pendant hydration
+    }
+    onQuantityChange(quantity);
+  }, [quantity, onQuantityChange]);
 
   return (
     <div className="flex items-center w-fit border border-black rounded-lg overflow-hidden">

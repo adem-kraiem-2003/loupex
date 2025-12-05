@@ -21,27 +21,27 @@ export default function Footer() {
         <div className="max-w-6xl mx-auto px-4 py-8">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {/* Livraison Gratuite */}
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
-              <div className="mb-3 p-3 bg-white/20 rounded-full">
-                <Truck size={24} className="text-white" />
+            <div className="group flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
+              <div className="mb-3 p-3 bg-white/20 rounded-full group-hover:bg-white/30 transition-all duration-300">
+                <Truck size={24} className="text-white group-hover:scale-110 group-hover:-translate-x-1 transition-all duration-300" />
               </div>
               <h3 className="font-heading font-semibold text-white/90 mb-1">Livraison Gratuite et Rapide</h3>
               <p className="font-body text-white/70 text-sm"> Service de livraison rapide est disponible partout en Tunisie</p>
             </div>
 
             {/* Retours Gratuits */}
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
-              <div className="mb-3 p-3 bg-white/20 rounded-full">
-                <RotateCcw size={24} className="text-white" />
+            <div className="group flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
+              <div className="mb-3 p-3 bg-white/20 rounded-full group-hover:bg-white/30 transition-all duration-300">
+                <RotateCcw size={24} className="text-white group-hover:scale-110 group-hover:-rotate-180 transition-all duration-500" />
               </div>
               <h3 className="font-heading font-semibold text-white/90 mb-1">Échange garanti sous 48h</h3>
               <p className="font-body text-white/70 text-sm">Un délai de 48h pour réajuster votre choix</p>
             </div>
 
             {/* Support Client */}
-            <div className="flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
-              <div className="mb-3 p-3 bg-white/20 rounded-full">
-                <Phone size={24} className="text-white" />
+            <div className="group flex flex-col items-center text-center p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-all duration-300 border border-white/20">
+              <div className="mb-3 p-3 bg-white/20 rounded-full group-hover:bg-white/30 transition-all duration-300">
+                <Phone size={24} className="text-white group-hover:scale-110 group-hover:rotate-12 group-hover:animate-pulse transition-all duration-300" />
               </div>
               <h3 className="font-heading font-semibold text-white/90 mb-1">Service client</h3>
               <p className="font-body text-white/70 text-sm">Notre équipe est disponible pour répondre a vos questions tous les jours de la semaine </p>

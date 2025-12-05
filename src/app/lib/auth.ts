@@ -1,10 +1,12 @@
-// lib/auth.ts
+// lib/auth.ts - VERSION CORRIGÉE BASÉE SUR L'ANCIEN SYSTÈME
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import clientPromise from "./mongodb";
-import { logger } from "./logger";
 
+// ============================================================================
+// CONFIGURATION SUPER_ADMIN
+// ============================================================================
 const SUPER_ADMIN_EMAIL_ENV = process.env.SUPER_ADMIN_EMAIL?.trim();
 let SUPER_ADMIN_PASSWORD_HASHED_ENV = process.env.SUPER_ADMIN_PASSWORD?.trim();
 
@@ -14,6 +16,9 @@ if (SUPER_ADMIN_PASSWORD_HASHED_ENV && !SUPER_ADMIN_PASSWORD_HASHED_ENV.startsWi
 
 const SUPER_ADMIN_FIRSTNAME_ENV = process.env.SUPER_ADMIN_FIRSTNAME?.trim() || 'Super';
 const SUPER_ADMIN_LASTNAME_ENV = process.env.SUPER_ADMIN_LASTNAME?.trim() || 'Admin';
+
+console.log('🔧 [Auth Config] SUPER_ADMIN_EMAIL:', SUPER_ADMIN_EMAIL_ENV);
+console.log('🔧 [Auth Config] Hash valide:', SUPER_ADMIN_PASSWORD_HASHED_ENV?.startsWith('$2'));
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -38,7 +43,7 @@ export const authOptions: NextAuthOptions = {
                                        SUPER_ADMIN_PASSWORD_HASHED_ENV.startsWith('$2b$');
             
             if (!isValidBcryptFormat || SUPER_ADMIN_PASSWORD_HASHED_ENV.length < 59) {
-                logger.error('Invalid SUPER_ADMIN hash format', new Error('Hash format error'), '[Auth]');
+                console.error('❌ Invalid SUPER_ADMIN hash format');
                 return null;
             }
 
@@ -94,7 +99,7 @@ export const authOptions: NextAuthOptions = {
             id: user._id.toString(),
             email: user.email,
             name: user.firstName ? `${user.firstName} ${user.lastName}` : user.email,
-            role: 'USER' as const, // ⚠️ TOUS les utilisateurs DB sont USER
+            role: 'USER' as const,
             firstName: user.firstName,
             lastName: user.lastName
           };
@@ -106,97 +111,82 @@ export const authOptions: NextAuthOptions = {
     })
   ],
   callbacks: {
+    // JWT Callback - Crée le token stocké dans le cookie
     async jwt({ token, user }) {
-      // ========== VALIDATION DE L'EXPIRATION EXISTANTE ==========
-      // Si le token a déjà un exp et qu'il est expiré, rejeter
-      if (token.exp && token.exp * 1000 < Date.now()) {
-        console.log("❌ [JWT] Token expiré - Rejet");
-        console.log(`⏱️ Token exp: ${new Date(token.exp * 1000).toISOString()}, Maintenant: ${new Date().toISOString()}`);
-        throw new Error("Token expired"); // Force sign-out
-      }
-
-      // ========== LORS DU LOGIN (user object présent) ==========
       if (user) {
-        console.log("🎫 [JWT] Ajout du rôle au token:", user.role);
+        // Nouveau login
+        token.id = user.id;
+        token.email = user.email;
+        token.name = user.name;
         token.role = user.role;
         token.firstName = user.firstName;
         token.lastName = user.lastName;
-
-        // ⏱️ SÉCURITÉ: Expiration par rôle
-        const now = Math.floor(Date.now() / 1000);
-        const expiresIn = user.role === 'SUPER_ADMIN' 
-          ? 15 * 60        // 15 minutes pour SUPER_ADMIN
-          : 30 * 24 * 60 * 60; // 30 jours pour USER
         
+        const now = Math.floor(Date.now() / 1000);
+        const expiresIn = user.role === 'SUPER_ADMIN' ? 15 * 60 : 30 * 24 * 60 * 60;
         token.exp = now + expiresIn;
         token.iat = now;
         
-        const expiryDate = new Date((now + expiresIn) * 1000);
-        console.log(`⏱️ [JWT] Session ${user.role} expire à: ${expiryDate.toISOString()}`);
+        console.log("[JWT] Login:", user.email, "Role:", user.role);
       }
-      // ========== LORS DU REFRESH (user absent) ==========
-      else {
-        // Vérifier si c'est un SUPER_ADMIN qui essaie de refresh après 15 min
-        if (token.role === 'SUPER_ADMIN') {
-          const now = Math.floor(Date.now() / 1000);
-          
-          // Interdire le refresh si plus de 15 min se sont écoulées
-          if (token.iat && now - token.iat > 15 * 60) {
-            console.log("❌ [JWT] SUPER_ADMIN refresh refusé - Session dépassée 15 min");
-            console.log(`📊 Créé à: ${new Date(token.iat * 1000).toISOString()}, Maintenant: ${new Date().toISOString()}`);
-            throw new Error("SUPER_ADMIN session expired"); // Force sign-out
-          }
-          
-          // Sinon, garder l'expiration existante (pas de prolognation)
-          console.log(`✅ [JWT] SUPER_ADMIN refresh autorisé (${now - (token.iat || 0)}s écoulées)`);
-        }
-      }
-      
-      console.log("📋 [JWT] Token final:", {
-        email: token.email,
-        role: token.role,
-        exp: token.exp ? new Date(token.exp * 1000).toISOString() : undefined,
-        iat: token.iat ? new Date(token.iat * 1000).toISOString() : undefined
-      });
-      
       return token;
     },
+    
+    // Session Callback - Expose le token au client
     async session({ session, token }) {
-      // ========== VALIDATION DE L'EXPIRATION AVANT SESSION ==========
-      if (token.exp && token.exp * 1000 < Date.now()) {
-        console.log("❌ [Session] Token expiré - Session rejetée");
-        throw new Error("Session expired"); // Force sign-out
-      }
-
-      if (token && session.user) {
-        console.log("📋 [Session] Ajout du rôle à la session:", token.role);
-        session.user.role = token.role;
-        session.user.firstName = token.firstName;
-        session.user.lastName = token.lastName;
-        // @ts-expect-error - Ajouter exp à la session pour AdminLayout
+      if (session.user && token) {
+        session.user.id = token.id as string;
+        session.user.role = token.role as 'USER' | 'SUPER_ADMIN';
+        session.user.firstName = token.firstName as string;
+        session.user.lastName = token.lastName as string;
+        // @ts-expect-error tokenExp pour timer
         session.user.tokenExp = token.exp;
       }
-      
-      console.log("📋 [Session] Session finale:", {
-        email: session.user?.email,
-        role: session.user?.role,
-        tokenExp: ((session.user as Record<string, unknown>)?.tokenExp) ? new Date(((session.user as Record<string, unknown>)?.tokenExp as number) * 1000).toISOString() : undefined
-      });
-      
       return session;
+    },
+    
+    async signIn({ user }) {
+      console.log("[SignIn]", user.email, "Role:", user.role);
+      return true;
     }
   },
   session: {
     strategy: "jwt",
-    // ⚠️ CRITIQUE: maxAge NE S'APPLIQUE QUE SI NO CALLBACK SESSION
-    // Puisque nous avons un session callback, maxAge est ignoré et c'est l'exp du token qui compte!
-    // On le met haut pour les USER (30 jours), SUPER_ADMIN aura 15 min via JWT callback
-    maxAge: 30 * 24 * 60 * 60,
+    maxAge: 30 * 24 * 60 * 60, // 30 jours
   },
   secret: process.env.NEXTAUTH_SECRET,
   pages: {
-    signIn: "/signup",
-    error: "/signup"
+    signIn: "/singup",
   },
-  debug: true
+  cookies: {
+    sessionToken: {
+      name: 'next-auth.session-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: false,
+        // Pas de domain = automatiquement le domain actuel
+      },
+    },
+    csrfToken: {
+      name: 'next-auth.csrf-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: false,
+      },
+    },
+    callbackUrl: {
+      name: 'next-auth.callback-url',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: false,
+      },
+    },
+  },
+  debug: process.env.NODE_ENV === 'development'
 };
