@@ -20,6 +20,8 @@ export function useProductForm() {
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<ColorObject[]>([]);
   const [stockVariants, setStockVariants] = useState<StockVariant[]>([]);
+  // ✅ Nouveau: État pour les produits similaires
+  const [similarProducts, setSimilarProducts] = useState<string[]>([]);
 
   const handleChange = useCallback((field: string, value: unknown) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -96,6 +98,7 @@ export function useProductForm() {
     setSelectedSizes([]);
     setSelectedColors([]);
     setStockVariants([]);
+    setSimilarProducts([]); // ✅ Reset similarProducts
   }, []);
 
   const loadProduct = useCallback((product: { 
@@ -114,6 +117,7 @@ export function useProductForm() {
     discount?: number;
     featured?: boolean;
     stockVariants?: StockVariant[];
+    similarProducts?: string[]; // ✅ Nouveau
   }) => {
     const quantity = product.quantity ?? product.stock ?? 0;
     
@@ -145,6 +149,9 @@ export function useProductForm() {
     
     // Charger les variantes de stock si elles existent
     setStockVariants(product.stockVariants || []);
+    
+    // ✅ Charger les produits similaires
+    setSimilarProducts(product.similarProducts || []);
   }, []);
 
   return {
@@ -152,12 +159,14 @@ export function useProductForm() {
     selectedSizes,
     selectedColors,
     stockVariants,
+    similarProducts, // ✅ Nouveau
     handleChange,
     handleSizeToggle,
     handleAddColor,
     handleRemoveColor,
     handleUpdateColorName,
     handleUpdateStockVariants,
+    setSimilarProducts, // ✅ Nouveau
     resetForm,
     loadProduct
   };

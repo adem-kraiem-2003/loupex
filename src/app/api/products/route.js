@@ -274,6 +274,8 @@ export async function POST(request) {
       tags: validatedData.tags || [],
       unavailableColors: validatedData.unavailableColors || [],
       unavailableSizes: validatedData.unavailableSizes || [],
+      // ✅ Nouveau: Produits similaires choisis par l'admin
+      similarProducts: validatedData.similarProducts || [],
       rating: 0,
       reviewsCount: 0,
       createdAt: new Date(),

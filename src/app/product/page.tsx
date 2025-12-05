@@ -81,6 +81,7 @@ interface Product {
   tags?: string[];
   createdAt?: string;
   stockVariants?: StockVariant[];
+  similarProducts?: string[]; // ✅ Nouveau: IDs des produits similaires choisis par l'admin
 }
 
 function SingleProductContent() {
@@ -99,6 +100,7 @@ function SingleProductContent() {
 
   // ✅ Callback stable pour éviter re-render du QuantitySelector
   const handleQuantityChange = useCallback((newQuantity: number) => {
+    console.log('[page.tsx] handleQuantityChange reçu:', newQuantity);
     setQuantity(newQuantity);
   }, []);
 
@@ -197,10 +199,35 @@ function SingleProductContent() {
 
   const fetchSimilarProducts = useCallback(async () => {
     try {
+      interface SingleProductResponse {
+        success?: boolean;
+        data?: Product;
+      }
       interface ProductsResponse {
         success?: boolean;
         data?: Product[];
       }
+      
+      // ✅ Si l'admin a choisi des produits similaires, les récupérer
+      if (product?.similarProducts && product.similarProducts.length > 0) {
+        const similarProductsData: Product[] = [];
+        
+        for (const id of product.similarProducts.slice(0, 4)) {
+          try {
+            const data = await apiGet<SingleProductResponse>(API_ROUTES.PRODUCTS.GET_BY_ID(id));
+            if (data.success && data.data) {
+              similarProductsData.push(data.data);
+            }
+          } catch {
+            // Ignorer les produits qui n'existent plus
+          }
+        }
+        
+        setSimilarProducts(similarProductsData);
+        return;
+      }
+      
+      // ✅ Sinon, fallback: produits de la même catégorie
       const data = await apiGet<ProductsResponse | Product[]>(`${API_ROUTES.PRODUCTS.LIST()}?category=${product?.category}&limit=4`);
       const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
         !Array.isArray(res) && typeof res === 'object';
@@ -213,15 +240,16 @@ function SingleProductContent() {
     } catch (error) {
       logger.error('Fetch similar products failed', error, '[Product]');
     }
-  }, [product?.category, productId]);
+  }, [product?.category, product?.similarProducts, productId]);
 
   useEffect(() => {
     if (productId) fetchProduct();
   }, [productId, fetchProduct]);
 
   useEffect(() => {
-    if (product?.category) fetchSimilarProducts();
-  }, [product?.category, fetchSimilarProducts]);
+    // ✅ Déclencher quand on a le produit (pour similarProducts choisis ou catégorie)
+    if (product) fetchSimilarProducts();
+  }, [product, fetchSimilarProducts]);
 
   // ✅ P2: Computed values mémorisés pour éviter recalculs
   const requiresColorSelection = useMemo(() => 
@@ -243,6 +271,7 @@ function SingleProductContent() {
   // ✅ P2: useCallback pour handlers stables (évite re-renders enfants)
   const handleAddToCart = useCallback(() => {
     if (!product) return;
+    console.log('[page.tsx] handleAddToCart appelé avec quantity:', quantity);
     addToCart({
       id: product._id,
       title: product.name,
@@ -251,8 +280,9 @@ function SingleProductContent() {
       image: selectedImageUrl,
       size: selectedSize,
       color: selectedColor ? `${selectedColor.name}:${selectedColor.hex}` : undefined,
+      quantity, // ✅ Passer la quantité
     });
-  }, [product, selectedImageUrl, selectedSize, selectedColor, addToCart]);
+  }, [product, selectedImageUrl, selectedSize, selectedColor, addToCart, quantity]);
 
   if (loading) return <ProductSkeleton />;
 

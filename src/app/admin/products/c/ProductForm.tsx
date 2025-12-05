@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { BasicInfoFields } from './BasicInfoFields';
 import { SizeSelector } from './SizeSelector';
 import { ColorSelector } from './ColorSelector';
+import { SimilarProductsSelector } from './SimilarProductsSelector';
 
 import { ImageUploader } from './ImageUploader';
 import { FormActions } from './FormActions';
@@ -15,11 +16,12 @@ import { Product, Category } from '../u/types';
 interface ProductFormProps {
   categories: Category[];
   editingProduct: Product | null;
+  allProducts: Product[]; // ✅ Nouveau: Pour le sélecteur de produits similaires
   onClose: () => void;
   onSave: () => void;
 }
 
-export function ProductForm({ categories, editingProduct, onClose, onSave }: ProductFormProps) {
+export function ProductForm({ categories, editingProduct, allProducts, onClose, onSave }: ProductFormProps) {
   const [loading, setLoading] = useState(false);
   const [useColorImageAssociation, setUseColorImageAssociation] = useState(false);
 
@@ -27,11 +29,13 @@ export function ProductForm({ categories, editingProduct, onClose, onSave }: Pro
     formData,
     selectedSizes,
     selectedColors,
+    similarProducts,
     handleChange,
     handleSizeToggle,
     handleAddColor,
     handleRemoveColor,
     handleUpdateColorName,
+    setSimilarProducts,
     resetForm,
     loadProduct
   } = useProductForm();
@@ -107,7 +111,9 @@ export function ProductForm({ categories, editingProduct, onClose, onSave }: Pro
         images: imageColorPairs,
         // ✅ Ajouter les couleurs/tailles non disponibles
         unavailableColors: [],
-        unavailableSizes: []
+        unavailableSizes: [],
+        // ✅ Ajouter les produits similaires
+        similarProducts: similarProducts
       };
 
       const url = editingProduct ? `/api/products/${editingProduct._id}` : '/api/products';
@@ -185,6 +191,14 @@ export function ProductForm({ categories, editingProduct, onClose, onSave }: Pro
           onUpload={uploadImages}
           onRemove={removeImage}
           onToggleColorAssociation={setUseColorImageAssociation}
+        />
+
+        {/* ✅ Nouveau: Sélecteur de produits similaires */}
+        <SimilarProductsSelector
+          allProducts={allProducts}
+          selectedIds={similarProducts}
+          currentProductId={editingProduct?._id}
+          onChange={setSimilarProducts}
         />
 
         <div className="md:col-span-2">

@@ -17,7 +17,7 @@ export interface CartProduct {
 
 interface CartState {
   items: CartProduct[];
-  addItem: (product: Omit<CartProduct, 'quantity'>) => void;
+  addItem: (product: Omit<CartProduct, 'quantity'> & { quantity?: number }) => void;
   removeItem: (id: string, size?: string, color?: string, image?: string) => void;
   updateQuantity: (id: string, quantity: number, size?: string, color?: string, image?: string) => void;
   clearCart: () => void;
@@ -30,6 +30,11 @@ export const useCartStore = create<CartState>()(
       items: [],
       addItem: (product) =>
         set((state) => {
+          // ✅ LOG: Quantité reçue
+          console.log('[useCart] addItem appelé avec product.quantity:', product.quantity);
+          const quantityToAdd = product.quantity || 1;
+          console.log('[useCart] quantityToAdd finale:', quantityToAdd);
+          
           // Créer une clé unique pour identifier chaque variante
           // IMPORTANT : inclure l'image pour distinguer les modèles différents
           const existingItemIndex = state.items.findIndex(
@@ -44,13 +49,16 @@ export const useCartStore = create<CartState>()(
           if (existingItemIndex !== -1) {
             // Si le produit existe avec la même taille/couleur/IMAGE, augmenter la quantité
             newItems = [...state.items];
+            const oldQty = newItems[existingItemIndex].quantity;
             newItems[existingItemIndex] = {
               ...newItems[existingItemIndex],
-              quantity: newItems[existingItemIndex].quantity + 1
+              quantity: oldQty + quantityToAdd
             };
+            console.log('[useCart] Produit existant, quantité:', oldQty, '+', quantityToAdd, '=', oldQty + quantityToAdd);
           } else {
             // Si c'est une nouvelle combinaison produit/taille/couleur/IMAGE, l'ajouter
-            newItems = [...state.items, { ...product, quantity: 1 }];
+            newItems = [...state.items, { ...product, quantity: quantityToAdd }];
+            console.log('[useCart] Nouveau produit ajouté avec quantité:', quantityToAdd);
           }
 
           useCartModal.getState().openPanier();

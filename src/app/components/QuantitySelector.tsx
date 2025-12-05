@@ -17,19 +17,32 @@ function QuantitySelector({
 
   // ✅ useCallback pour éviter re-création des handlers
   const handleIncrement = useCallback(() => {
-    setQuantity(prev => prev + 1);
-  }, []);
+    console.log('[QuantitySelector] handleIncrement appelé, quantity actuelle:', quantity);
+    setQuantity(prev => {
+      const newVal = prev + 1;
+      console.log('[QuantitySelector] setQuantity:', prev, '->', newVal);
+      return newVal;
+    });
+  }, [quantity]);
 
   const handleDecrement = useCallback(() => {
-    setQuantity(prev => Math.max(1, prev - 1));
-  }, []);
+    console.log('[QuantitySelector] handleDecrement appelé, quantity actuelle:', quantity);
+    setQuantity(prev => {
+      const newVal = Math.max(1, prev - 1);
+      console.log('[QuantitySelector] setQuantity:', prev, '->', newVal);
+      return newVal;
+    });
+  }, [quantity]);
 
   // ✅ Ne notifie le parent que lors des changements APRÈS le mount initial
   useEffect(() => {
+    console.log('[QuantitySelector] useEffect déclenché, isFirstRender:', isFirstRender.current, 'quantity:', quantity);
     if (isFirstRender.current) {
       isFirstRender.current = false;
+      console.log('[QuantitySelector] ⚠️ SKIP premier render - onQuantityChange NON appelé!');
       return; // Skip le premier render pour éviter setState pendant hydration
     }
+    console.log('[QuantitySelector] ✅ Appel onQuantityChange avec:', quantity);
     onQuantityChange(quantity);
   }, [quantity, onQuantityChange]);
 

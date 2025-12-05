@@ -1,5 +1,8 @@
 import { ProductsClient } from './c/ProductsClient';
 
+// Force dynamic rendering - cette page fait des appels API
+export const dynamic = 'force-dynamic';
+
 // Fonction helper pour obtenir l'URL de base
 function getBaseUrl() {
   // En production, utiliser l'URL du site

@@ -83,6 +83,7 @@ export function ProductsClient({ initialProducts, categories }: ProductsClientPr
           <ProductForm
             categories={categories}
             editingProduct={editingProduct}
+            allProducts={products}
             onClose={handleCloseForm}
             onSave={handleProductSaved}
           />

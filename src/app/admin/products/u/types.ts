@@ -29,6 +29,8 @@ export interface Product {
   updatedAt?: string;
   // ✅ Nouveau: Stock par variante (taille + couleur)
   stockVariants?: StockVariant[];
+  // ✅ Nouveau: Produits similaires choisis par l'admin
+  similarProducts?: string[];
 }
 
 export interface Category {
