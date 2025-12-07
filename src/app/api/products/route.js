@@ -128,8 +128,13 @@ export async function GET(request) {
     const minPrice = parseFloat(searchParams.get('minPrice')) || 0;
     const maxPrice = parseFloat(searchParams.get('maxPrice')) || Infinity;
 
+    console.log('🛒 [API Products GET] Request received');
+    console.log('🛒 [API Products GET] MONGODB_URI:', process.env.MONGODB_URI?.slice(0, 30) + '...');
+
     const client = await clientPromise;
     const db = client.db("loupex");
+    
+    console.log('🛒 [API Products GET] Connected to MongoDB');
     
     // Construction du filtre
     let filter = {
@@ -165,6 +170,8 @@ export async function GET(request) {
         .toArray(),
       db.collection("products").countDocuments(filter)
     ]);
+
+    console.log('🛒 [API Products GET] Products found:', products.length, 'Total:', totalCount);
 
     const totalPages = Math.ceil(totalCount / limit);
 

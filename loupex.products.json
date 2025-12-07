@@ -1,0 +1,554 @@
+[{
+  "_id": {
+    "$oid": "68c6ac5ac8e486bb9f993fef"
+  },
+  "name": "aloo44",
+  "description": "",
+  "price": 100,
+  "originalPrice": 100,
+  "category": "Chaussures",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "35",
+    "36",
+    "37"
+  ],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757850703045.jpg"
+    }
+  ],
+  "quantity": "300",
+  "sku": "CHAUSSURES-1757850714434",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-14T11:51:54.436Z"
+  },
+  "updatedAt": {
+    "$date": "2025-12-05T17:11:42.859Z"
+  },
+  "similarProducts": [
+    "68c8b324bcbfcea0cb371b80",
+    "68c8b3b6bcbfcea0cb371b81"
+  ],
+  "stock": 300,
+  "unavailableColors": [],
+  "unavailableSizes": []
+},
+{
+  "_id": {
+    "$oid": "68c8b324bcbfcea0cb371b80"
+  },
+  "name": "mopp",
+  "description": "",
+  "price": 40,
+  "originalPrice": 60,
+  "category": "Chaussures",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+  ],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499732.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499717.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499723.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499725.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499734.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983499730.jpg"
+    }
+  ],
+  "quantity": 200,
+  "sku": "CHAUSSURES-1757983524398",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-16T00:45:24.400Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-31T11:24:17.271Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68c8b3b6bcbfcea0cb371b81"
+  },
+  "name": "nike plat",
+  "description": "",
+  "price": 60,
+  "originalPrice": 60,
+  "category": "Chaussures",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "35",
+    "36",
+    "37",
+    "38"
+  ],
+  "colors": [
+    "Couleur 1:#000509",
+    "Couleur 2:#918a6e",
+    "Rose:#FFC0CB",
+    "Gris:#808080",
+    "Rouge:#FF0000"
+  ],
+  "images": [
+    {
+      "color": "#000509",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983544515.jpg"
+    },
+    {
+      "color": "#918a6e",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983544526.jpg"
+    },
+    {
+      "color": "#FFC0CB",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983544529.jpg"
+    },
+    {
+      "color": "#808080",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983544535.jpg"
+    },
+    {
+      "color": "#FF0000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1757983544537.jpg"
+    }
+  ],
+  "quantity": 100,
+  "sku": "CHAUSSURES-1757983670517",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-16T00:47:50.519Z"
+  },
+  "updatedAt": {
+    "$date": "2025-09-16T00:47:50.519Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68d082031b69ab678a17045b"
+  },
+  "name": "khalaa",
+  "description": "100% coouton\ntissue jolie \nlivraison gratuite rapide ",
+  "price": 49.99,
+  "originalPrice": 49.99,
+  "category": "Vetements",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+  ],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758495147933.jpg"
+    }
+  ],
+  "quantity": 599,
+  "sku": "VETEMENTS-1758495235521",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-21T22:53:55.524Z"
+  },
+  "updatedAt": {
+    "$date": "2025-09-21T22:53:55.524Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68d082371b69ab678a17045c"
+  },
+  "name": "casa del papel",
+  "description": "",
+  "price": 55.992,
+  "originalPrice": 69.99,
+  "category": "Vetements",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758495258791.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758495258799.jpg"
+    }
+  ],
+  "quantity": 98,
+  "sku": "VETEMENTS-1758495287486",
+  "featured": false,
+  "discount": 20,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-21T22:54:47.488Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-31T11:21:17.489Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68d138dabb50f44aaf1740f7"
+  },
+  "name": "costum",
+  "description": "",
+  "price": 450,
+  "originalPrice": 450,
+  "category": "Vetements",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "32",
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+  ],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758541937084.webp"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758541937074.webp"
+    }
+  ],
+  "quantity": 200,
+  "sku": "VETEMENTS-1758542042274",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-22T11:54:02.277Z"
+  },
+  "updatedAt": {
+    "$date": "2025-09-22T11:54:02.277Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68d15aee6903af0d28d37168"
+  },
+  "name": "new balance",
+  "description": "",
+  "price": 85,
+  "originalPrice": 100,
+  "category": "Chaussures Femme",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+  ],
+  "colors": [],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1758550723920.jpg"
+    }
+  ],
+  "quantity": 201,
+  "sku": "CHAUSSURES-1758550766264",
+  "featured": false,
+  "discount": 15,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-09-22T14:19:26.266Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-01T01:08:33.719Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "68dc7cc3c47fb111e21b223c"
+  },
+  "name": "nike coleur",
+  "description": "made  in Vietnam \nqualité top \nlivraison gratuite \n\n",
+  "price": 139.95,
+  "originalPrice": 139.95,
+  "category": "Chaussures Homme",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45",
+    "46"
+  ],
+  "colors": [
+    "Blanc:#FFFFFF",
+    "Noir:#000000",
+    "Couleur 3:#8baae0",
+    "Couleur 4:#231d43"
+  ],
+  "images": [
+    {
+      "color": "#FFFFFF",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280128027.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280148673.jpg"
+    },
+    {
+      "color": "#8baae0",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280148679.jpg"
+    },
+    {
+      "color": "#231d43",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280148681.jpg"
+    }
+  ],
+  "quantity": "100",
+  "sku": "CHAUSSURES HOMME-1759280323990",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-10-01T00:58:43.993Z"
+  },
+  "updatedAt": {
+    "$date": "2025-12-05T19:46:28.124Z"
+  },
+  "stockVariants": [],
+  "unavailableColors": [],
+  "unavailableSizes": [],
+  "similarProducts": [],
+  "stock": 100
+},
+{
+  "_id": {
+    "$oid": "68dc7dc5c47fb111e21b223d"
+  },
+  "name": "Adidas Samba",
+  "description": "LIVRASION GRATITE \nmade in Vietnam \nretoure possible avant 24h",
+  "price": 100,
+  "originalPrice": 100,
+  "category": "Chaussures Femme",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "35",
+    "36",
+    "37",
+    "38",
+    "39",
+    "40"
+  ],
+  "colors": [
+    "Couleur 2:#8d806d",
+    "Noir:#000000",
+    "Blanc:#FFFFFF"
+  ],
+  "images": [
+    {
+      "color": "#8d806d",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280350190.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280350193.jpg"
+    },
+    {
+      "color": "#FFFFFF",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1759280350196.jpg"
+    }
+  ],
+  "quantity": "100",
+  "sku": "CHAUSSURES FEMME-1759280581376",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-10-01T01:03:01.378Z"
+  },
+  "updatedAt": {
+    "$date": "2025-12-05T15:09:15.990Z"
+  },
+  "stockVariants": [],
+  "unavailableColors": [],
+  "unavailableSizes": [],
+  "stock": 100
+},
+{
+  "_id": {
+    "$oid": "691f8b23cd38ab39b1529ecb"
+  },
+  "name": "eza eaz az e",
+  "description": "",
+  "price": 25.99,
+  "originalPrice": 25.99,
+  "category": "Vetements",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [],
+  "colors": [
+    "Noir:#000000",
+    "Blanc:#FFFFFF",
+    "Gris:#808080"
+  ],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1763674777806.png"
+    },
+    {
+      "color": "#FFFFFF",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1763674858693.png"
+    },
+    {
+      "color": "#808080",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1763674882214.png"
+    }
+  ],
+  "quantity": 5222,
+  "sku": "VETEMENTS-1763674915101",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-11-20T21:41:55.103Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-20T21:42:55.653Z"
+  }
+},
+{
+  "_id": {
+    "$oid": "692ce0038ecd8bd668d8c04f"
+  },
+  "name": "ade",
+  "description": "adedaedae a da ed ada edd ad  dae d",
+  "price": 56,
+  "originalPrice": 56,
+  "category": "Vetements",
+  "subcategory": "",
+  "brand": "",
+  "sizes": [
+    "34",
+    "36",
+    "38",
+    "40",
+    "42"
+  ],
+  "colors": [
+    "Noir:#000000",
+    "Blanc:#FFFFFF",
+    "Rose:#FFC0CB"
+  ],
+  "images": [
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1764548574680.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1764548575688.jpg"
+    },
+    {
+      "color": "#000000",
+      "image": "https://aetpndnekpnoijcatsvi.supabase.co/storage/v1/object/public/images/product_1764548576024.jpg"
+    }
+  ],
+  "stock": 233,
+  "sku": "VETEMENTS-1764548611009",
+  "featured": false,
+  "discount": 0,
+  "tags": [],
+  "unavailableColors": [],
+  "unavailableSizes": [],
+  "rating": 0,
+  "reviewsCount": 0,
+  "createdAt": {
+    "$date": "2025-12-01T00:23:31.011Z"
+  },
+  "updatedAt": {
+    "$date": "2025-12-05T17:10:35.439Z"
+  },
+  "quantity": "233",
+  "similarProducts": [
+    "691f8b23cd38ab39b1529ecb",
+    "68c6ac5ac8e486bb9f993fef"
+  ]
+}]

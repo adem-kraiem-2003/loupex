@@ -132,23 +132,40 @@ export default function CategoryPage({
           success?: boolean;
           data?: Product[];
         }
-        const json = await apiGet<ApiResponse | Product[]>(`${API_ROUTES.PRODUCTS.LIST()}?limit=16`);
+        
+        const url = `${API_ROUTES.PRODUCTS.LIST()}?limit=16`;
+        console.log('🔍 [CategoryPage] Fetching products from:', url);
+        
+        const json = await apiGet<ApiResponse | Product[]>(url);
+        
+        console.log('📦 [CategoryPage] API Response:', json);
+        console.log('📦 [CategoryPage] Response type:', typeof json, Array.isArray(json) ? 'array' : 'object');
 
         const isApiResponse = (res: ApiResponse | Product[]): res is ApiResponse => 
           !Array.isArray(res) && typeof res === 'object';
         
         if (Array.isArray(json) || (isApiResponse(json) && json.success)) {
           const allProducts = Array.isArray(json) ? json : json.data || [];
+          console.log('📦 [CategoryPage] All products count:', allProducts.length);
+          console.log('📦 [CategoryPage] Category filters:', categoryFilters);
+          
           const filtered = categoryFilters.length === 0 
             ? allProducts
             : allProducts.filter((p: Product) => categoryFilters.includes(p.category));
 
+          console.log('📦 [CategoryPage] Filtered products count:', filtered.length);
+          if (allProducts.length > 0) {
+            console.log('📦 [CategoryPage] Sample product categories:', allProducts.slice(0, 3).map((p: Product) => p.category));
+          }
+
           setProducts(filtered);
           setFilteredProducts(sortProducts(filtered, filters.sortBy));
           setDisplayCount(12);
+        } else {
+          console.error('❌ [CategoryPage] Invalid response format:', json);
         }
       } catch (e) {
-        console.error('Erreur:', e);
+        console.error('❌ [CategoryPage] Erreur:', e);
       } finally {
         setLoading(false);
       }

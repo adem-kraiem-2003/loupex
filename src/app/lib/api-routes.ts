@@ -130,6 +130,9 @@ export async function apiGet<T = unknown>(
   // Si l'endpoint est déjà une URL complète (commence par http), on l'utilise directement
   const url = endpoint.startsWith('http') ? endpoint : buildApiUrl(endpoint);
   
+  console.log('🌐 [apiGet] Fetching URL:', url);
+  console.log('🌐 [apiGet] Base URL used:', getApiBaseUrl());
+  
   // Pour GET, on ne peut pas avoir de body - enlever les options qui incluent body
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { body: _, ...getOptions } = options;
@@ -140,11 +143,16 @@ export async function apiGet<T = unknown>(
     ...getOptions,
   });
 
+  console.log('🌐 [apiGet] Response status:', response.status, response.ok ? '✅' : '❌');
+
   if (!response.ok) {
     throw new Error(`API Error: ${response.status}`);
   }
 
-  return response.json();
+  const data = await response.json();
+  console.log('🌐 [apiGet] Response data preview:', JSON.stringify(data).slice(0, 200));
+  
+  return data;
 }
 
 /**

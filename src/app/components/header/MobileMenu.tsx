@@ -80,47 +80,47 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
           </div>
         </div>
 
-        {/* Navigation - Scrollable */}
-        <nav className="flex-1 px-6 py-6 overflow-y-auto min-h-0">
-          <div className="space-y-2">
+        {/* Navigation - Sans scroll */}
+        <nav className="flex-none px-5 py-3">
+          <div className="space-y-1">
             <a 
               href="/collection"
-              className="group flex items-center gap-3 text-lg font-medium text-gray-900 py-4 px-4 -mx-4 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              className="group flex items-center gap-2.5 text-sm font-medium text-gray-900 py-2.5 px-3 -mx-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-1 transition-transform duration-200">Découvrez Notre Collection</span>
+              <div className="w-1.5 h-1.5 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Découvrez Notre Collection</span>
             </a>
             <a 
               href="/home"
-              className="group flex items-center gap-3 text-lg font-medium text-gray-900 py-4 px-4 -mx-4 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              className="group flex items-center gap-2.5 text-sm font-medium text-gray-900 py-2.5 px-3 -mx-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-1 transition-transform duration-200">Accueil</span>
+              <div className="w-1.5 h-1.5 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Accueil</span>
             </a>
             <a 
               href="/Vetements"
-              className="group flex items-center gap-3 text-lg font-medium text-gray-900 py-4 px-4 -mx-4 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              className="group flex items-center gap-2.5 text-sm font-medium text-gray-900 py-2.5 px-3 -mx-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-1 transition-transform duration-200">Vêtements</span>
+              <div className="w-1.5 h-1.5 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Vêtements</span>
             </a>
             <a 
               href="/Chaussures"
-              className="group flex items-center gap-3 text-lg font-medium text-gray-900 py-4 px-4 -mx-4 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              className="group flex items-center gap-2.5 text-sm font-medium text-gray-900 py-2.5 px-3 -mx-3 rounded-lg hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-1 transition-transform duration-200">Chaussures</span>
+              <div className="w-1.5 h-1.5 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Chaussures</span>
             </a>
             
             {/* Divider */}
-            <div className="border-t border-gray-100 my-6"></div>
+            <div className="border-t border-gray-100 my-3"></div>
             
             {/* 👤 User Menu (Mobile) */}
-            <div className="px-4 -mx-4 rounded-xl">
+            <div className="px-3 -mx-3 rounded-lg">
               <UserMenu 
                 variant="mobile" 
                 onLogoutComplete={toggleMenu}
@@ -132,14 +132,14 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
         {/* Footer avec réseaux sociaux */}
         <div className="px-6 py-6 border-t border-gray-100 bg-gray-30/50 flex-shrink-0">
           {/* Informations de contact */}
-          <div className="space-y-3 relative">
+          <div className="space-y-1.5 relative">
             <div className="text-center">
-              <p className="text-sm font-medium text-gray-900 mb-1">
+              <p className="text-xs font-medium text-gray-900 mb-0.5">
                 Besoin d&apos;aide ?
               </p>
               <a 
                 href="mailto:contact@loupex.com" 
-                className="text-sm text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
+                className="block text-xs text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium"
               >
                 contact@loupex.com
               </a>
@@ -147,9 +147,9 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
             
             <SocialLinks 
               variant="mobile" 
-              showTitle={true} 
-              showCopyright={true} 
-              className="mb-6"
+              showTitle={false} 
+              showCopyright={false} 
+              className="mt-0.5"
             />
           </div>
         </div>

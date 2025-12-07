@@ -38,8 +38,6 @@ module.exports = {
   },
   plugins: [
     require("@nextui-org/react").nextui(),
-    require('@tailwindcss/line-clamp'), // Si vous l'utilisez
-    require('tailwindcss-animate'), // <--- Ajoutez ceci
-    // ... autres plugins
+    require('tailwindcss-animate'),
   ],
 }

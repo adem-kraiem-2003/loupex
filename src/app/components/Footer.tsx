@@ -68,7 +68,7 @@ export default function Footer() {
                 </div>
                 <div className="text-center">
                   <p className="font-body font-medium text-white/90">01 23 45 67 89</p>
-                  <p className="font-body text-white/70 text-sm">Lun-Ven 9h-18h</p>
+                  <p className="font-body text-white/70 text-sm">24h/24h</p>
                 </div>
               </div>
               
