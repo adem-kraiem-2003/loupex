@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import AnimatedPage from './components/AnimatedPage';
@@ -10,7 +10,12 @@ import SplitText from './components/intro/text1';
 
 export default function IntroPage() {
   const [isAnimating, setIsAnimating] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const ANIMATION_CONFIG = {
     phases: {
@@ -51,20 +56,27 @@ export default function IntroPage() {
           }}
           className="absolute inset-0 flex flex-col items-center justify-center space-y-8 sm:space-y-12 z-10 px-4"
         >
-          <SplitText
-            text="LOUPEX"
-            className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
-                    text-black drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]"
-            delay={120}
-            duration={0.7}
-            ease="power3.out"
-            splitType="chars"
-            from={{ opacity: 0, y: 50, rotateX: -90 }}
-            to={{ opacity: 1, y: 0, rotateX: 0 }}
-            threshold={0.1}
-            rootMargin="-50px"
-            textAlign="center"
-          />
+          {mounted ? (
+            <SplitText
+              text="LOUPEX"
+              className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
+                      text-black drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]"
+              delay={120}
+              duration={0.7}
+              ease="power3.out"
+              splitType="chars"
+              from={{ opacity: 0, y: 50, rotateX: -90 }}
+              to={{ opacity: 1, y: 0, rotateX: 0 }}
+              threshold={0.1}
+              rootMargin="-50px"
+              textAlign="center"
+            />
+          ) : (
+            <h1 className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
+                      text-black drop-shadow-[0_0_25px_rgba(255,255,255,0.8)] text-center">
+              LOUPEX
+            </h1>
+          )}
 
           <motion.button
             initial={{ opacity: 0, scale: 0.5 }}

@@ -38,7 +38,7 @@ export default function SocialLinks({
         
         <div className="flex flex-wrap justify-center lg:justify-start gap-3">
           <a 
-            href="https://facebook.com/loupex" 
+            href="https://www.facebook.com/loupex.tn/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 border border-white/20 hover:border-yellow-400/50"
@@ -49,7 +49,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://instagram.com/loupex" 
+            href="https://www.instagram.com/loupex.tn/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 border border-white/20 hover:border-yellow-400/50"
@@ -60,7 +60,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://tiktok.com/@loupex" 
+            href="https://www.tiktok.com/@loupex.tn" 
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 border border-white/20 hover:border-yellow-400/50"
@@ -73,7 +73,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://wa.me/33123456789" 
+            href="https://api.whatsapp.com/send/?phone=21656567787&text&type=phone_number&app_absent=0" 
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center space-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 border border-white/20 hover:border-yellow-400/50"
@@ -112,7 +112,7 @@ export default function SocialLinks({
         
         <div className="grid grid-cols-2 gap-6 w-full max-w-sm">
           <a 
-            href="https://facebook.com/loupex" 
+            href="https://www.facebook.com/loupex.tn/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="group flex flex-col items-center p-6 bg-black/60 hover:bg-black/80 rounded-xl transition-all duration-500 hover:scale-105 border border-yellow-500/30 hover:border-yellow-400/60 backdrop-blur-sm hover:shadow-2xl hover:shadow-blue-500/20"
@@ -123,7 +123,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://instagram.com/loupex" 
+            href="https://www.instagram.com/loupex.tn/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="group flex flex-col items-center p-6 bg-black/60 hover:bg-black/80 rounded-xl transition-all duration-500 hover:scale-105 border border-yellow-500/30 hover:border-yellow-400/60 backdrop-blur-sm hover:shadow-2xl hover:shadow-pink-500/20"
@@ -134,7 +134,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://tiktok.com/@loupex" 
+            href="https://www.tiktok.com/@loupex.tn" 
             target="_blank" 
             rel="noopener noreferrer"
             className="group flex flex-col items-center p-6 bg-black/60 hover:bg-black/80 rounded-xl transition-all duration-500 hover:scale-105 border border-yellow-500/30 hover:border-yellow-400/60 backdrop-blur-sm hover:shadow-2xl hover:shadow-blue-400/20"
@@ -147,7 +147,7 @@ export default function SocialLinks({
           </a>
           
           <a 
-            href="https://wa.me/33123456789" 
+            href="https://api.whatsapp.com/send/?phone=21656567787&text&type=phone_number&app_absent=0" 
             target="_blank" 
             rel="noopener noreferrer"
             className="group flex flex-col items-center p-6 bg-black/60 hover:bg-black/80 rounded-xl transition-all duration-500 hover:scale-105 border border-yellow-500/30 hover:border-yellow-400/60 backdrop-blur-sm hover:shadow-2xl hover:shadow-green-500/20"
@@ -174,7 +174,7 @@ export default function SocialLinks({
       
       <div className="flex items-center justify-center gap-4">
         <a 
-          href="https://facebook.com/loupex" 
+          href="https://www.facebook.com/loupex.tn/" 
           target="_blank" 
           rel="noopener noreferrer"
           className="group p-3 bg-black rounded-xl hover:bg-gray-900 transition-all duration-200 ease-in-out shadow-lg hover:shadow-xl border border-yellow-500/30 hover:border-yellow-400/60"
@@ -184,7 +184,7 @@ export default function SocialLinks({
         </a>
         
         <a 
-          href="https://instagram.com/loupex" 
+          href="https://www.instagram.com/loupex.tn/" 
           target="_blank" 
           rel="noopener noreferrer"
           className="group p-3 bg-black rounded-xl hover:bg-gray-900 transition-all duration-200 ease-in-out shadow-lg hover:shadow-xl border border-yellow-500/30 hover:border-yellow-400/60"
@@ -194,7 +194,7 @@ export default function SocialLinks({
         </a>
         
         <a 
-          href="https://tiktok.com/@loupex" 
+          href="https://www.tiktok.com/@loupex.tn" 
           target="_blank" 
           rel="noopener noreferrer"
           className="group p-3 bg-black rounded-xl hover:bg-gray-900 transition-all duration-200 ease-in-out shadow-lg hover:shadow-xl border border-yellow-500/30 hover:border-yellow-400/60"
@@ -206,7 +206,7 @@ export default function SocialLinks({
         </a>
         
         <a 
-          href="https://wa.me/33123456789" 
+          href="https://api.whatsapp.com/send/?phone=21656567787&text&type=phone_number&app_absent=0" 
           target="_blank" 
           rel="noopener noreferrer"
           className="group p-3 bg-black rounded-xl hover:bg-gray-900 transition-all duration-200 ease-in-out shadow-lg hover:shadow-xl border border-yellow-500/30 hover:border-yellow-400/60"
