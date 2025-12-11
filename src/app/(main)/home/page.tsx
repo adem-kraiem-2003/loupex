@@ -1,74 +1,120 @@
 // src/app/(main)/home/page.tsx
-"use client";
+import clientPromise from "../../lib/mongodb";
+import { ObjectId } from "mongodb";
+import HomeClient from "./HomeClient";
 
-import { Suspense } from "react";
-import { useProducts } from "../../hooks/useProducts";
-import AnimatedPage from "../../components/AnimatedPage";
-import HeroSection from "../../components/herosection";
-import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
-import  HomeLoading  from "./loading";
+interface Product {
+  _id: string;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  createdAt?: string;
+  images: { color: string; image: string }[];
+  quantity?: number;
+  colors?: string[];
+}
 
+/**
+ * Récupère les produits directement depuis MongoDB
+ */
+async function getHomeData(): Promise<{
+  nouveautes: Product[];
+  promotions: Product[];
+  vrVente: Product[];
+}> {
+  try {
+    const client = await clientPromise;
+    const db = client.db("loupex");
 
-export default function HomePage() {
-  const { nouveautes, promotions, vrVente, loading, error } = useProducts();
+    // 1. Récupérer tous les produits (limite 50)
+    const productsRaw = await db
+      .collection("products")
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .toArray();
 
-  if (loading) {
-    return <HomeLoading />;
-  }
+    const products: Product[] = productsRaw.map(p => ({
+      _id: p._id.toString(),
+      name: p.name || '',
+      price: p.price || 0,
+      originalPrice: p.originalPrice,
+      createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : undefined,
+      images: p.images || [],
+      quantity: p.quantity,
+      colors: p.colors,
+    }));
 
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <h2 className="text-2xl font-semibold mb-4">Une erreur est survenue</h2>
-        <p className="text-gray-600 mb-8">{error}</p>
-        <button 
-          onClick={() => window.location.reload()}
-          className="bg-black text-white px-6 py-2 rounded-lg hover:bg-gray-800"
-        >
-          Réessayer
-        </button>
-      </div>
+    // 2. Récupérer les IDs VRVente depuis settings
+    const settings = await db
+      .collection("settings")
+      .findOne({ key: "vrVenteProducts" });
+
+    let vrVenteProducts: Product[] = [];
+
+    if (settings?.productIds && settings.productIds.length > 0) {
+      const productIds = settings.productIds as string[];
+      
+      // Convertir en ObjectId
+      const objectIds = productIds
+        .filter((id: string) => ObjectId.isValid(id))
+        .map((id: string) => new ObjectId(id));
+
+      // Récupérer les produits VRVente
+      const vrVenteRaw = await db
+        .collection("products")
+        .find({ _id: { $in: objectIds } })
+        .toArray();
+
+      // Maintenir l'ordre de sélection
+      vrVenteProducts = productIds
+        .map((id: string) => {
+          const found = vrVenteRaw.find(p => p._id.toString() === id);
+          if (!found) return null;
+          return {
+            _id: found._id.toString(),
+            name: found.name || '',
+            price: found.price || 0,
+            originalPrice: found.originalPrice,
+            createdAt: found.createdAt ? new Date(found.createdAt).toISOString() : undefined,
+            images: found.images || [],
+            quantity: found.quantity,
+            colors: found.colors,
+          } as Product;
+        })
+        .filter(Boolean) as Product[];
+    }
+
+    // 3. Calculer nouveautés (10 derniers produits)
+    const nouveautes = products.slice(0, 10);
+
+    // 4. Calculer promotions (produits avec originalPrice > price)
+    const promotions = products.filter(
+      p => p.originalPrice && p.originalPrice > p.price
     );
+
+    // 5. VRVente: si aucun configuré, fallback sur les 6 premiers
+    const vrVente = vrVenteProducts.length > 0 ? vrVenteProducts : products.slice(0, 6);
+
+    return { nouveautes, promotions, vrVente };
+  } catch (error) {
+    console.error("Error fetching home data:", error);
+    return { nouveautes: [], promotions: [], vrVente: [] };
   }
+}
+
+/**
+ * Page d'accueil - Server Component optimisé
+ * Charge les données directement depuis MongoDB
+ */
+export default async function HomePage() {
+  const { nouveautes, promotions, vrVente } = await getHomeData();
 
   return (
-    <AnimatedPage>
-        
-        <main>
-          <Suspense fallback={<HomeLoading />}>
-          <HeroSection
-            title="Bienvenue chez Loupex"
-            title2="Bienvenue chez "
-            subtitle="Découvrez notre collection exclusive de vêtements premium"
-            primaryPath="/collection"
-            secondaryPath="/nouveautes"
-          />
-
-          <div className="container mx-auto px-4">
-            <DynamicProductScrollSection
-              id="nouveautes"
-              title="Nouveautés"
-              products={nouveautes}
-              className="mb-12"
-            />
-
-            <DynamicProductScrollSection
-              title="Top Ventes"
-              products={vrVente}
-              className="mb-12"
-            />
-
-            <DynamicProductScrollSection
-              title="Promotions"
-              products={promotions}
-              className="mb-12"
-            />
-          </div>
-        </Suspense>
-      
-
-        </main>
-        
-    </AnimatedPage>
+    <HomeClient
+      nouveautes={nouveautes}
+      promotions={promotions}
+      vrVente={vrVente}
+    />
   );
 }
