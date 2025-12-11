@@ -4,9 +4,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import AnimatedPage from './components/AnimatedPage';
 import BlurText from './components/intro/text2';
-import SplitText from './components/intro/text1';
+
+// Import dynamique pour éviter les problèmes SSR avec GSAP
+const SplitText = dynamic(() => import('./components/intro/text1'), {
+  ssr: false,
+  loading: () => (
+    <h1 className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
+                  text-black drop-shadow-[0_0_25px_rgba(255,255,255,0.8)] text-center">
+      LOUPEX
+    </h1>
+  )
+});
 
 export default function IntroPage() {
   const [isAnimating, setIsAnimating] = useState(false);

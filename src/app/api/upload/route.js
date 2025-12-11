@@ -56,7 +56,7 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Type non autorisé' }, { status: 400 });
     }
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 6 * 1024 * 1024) {
       return NextResponse.json({ success: false, error: 'Max 5MB' }, { status: 400 });
     }
 
