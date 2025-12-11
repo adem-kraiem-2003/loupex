@@ -1,68 +1,70 @@
 import { ProductsClient } from './c/ProductsClient';
+import clientPromise from '../../lib/mongodb';
+import type { Product } from './u/types';
 
-// Force dynamic rendering - cette page fait des appels API
+// Force dynamic rendering - cette page fait des appels DB
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-// Fonction helper pour obtenir l'URL de base
-function getBaseUrl() {
-  // En production, utiliser l'URL du site
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-  
-  // En développement, utiliser localhost
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-}
-
-async function getProducts() {
+// Accès direct à MongoDB (plus performant que les appels API)
+async function getProducts(): Promise<Product[]> {
   try {
-    const baseUrl = getBaseUrl();
-    const res = await fetch(`${baseUrl}/api/products`, {
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    });
+    console.log('🛒 [Admin Products] Fetching products directly from MongoDB...');
+    const client = await clientPromise;
+    const db = client.db("loupex");
     
-    if (!res.ok) {
-      console.error('Failed to fetch products:', res.status);
-      return [];
-    }
+    const products = await db.collection("products")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
     
-    const data = await res.json();
-    return data.success ? data.data : [];
+    console.log(`🛒 [Admin Products] Found ${products.length} products`);
+    
+    // Convertir les ObjectIds en strings pour la sérialisation
+    return products.map(product => ({
+      _id: product._id.toString(),
+      name: product.name || '',
+      description: product.description || '',
+      price: product.price || 0,
+      originalPrice: product.originalPrice,
+      category: product.category || '',
+      brand: product.brand || '',
+      sizes: product.sizes || [],
+      colors: product.colors || [],
+      images: product.images || [],
+      quantity: product.quantity || 0,
+      inStock: product.inStock ?? true,
+      sku: product.sku,
+      discount: product.discount,
+      featured: product.featured || false,
+      createdAt: product.createdAt?.toISOString?.() || product.createdAt,
+      updatedAt: product.updatedAt?.toISOString?.() || product.updatedAt,
+      stockVariants: product.stockVariants,
+      similarProducts: product.similarProducts,
+    })) as Product[];
   } catch (error) {
-    console.error('Error fetching products:', error);
+    console.error('❌ [Admin Products] Error fetching products:', error);
     return [];
   }
 }
 
 async function getCategories() {
   try {
-    const baseUrl = getBaseUrl();
-    const res = await fetch(`${baseUrl}/api/categories`, {
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    });
+    const client = await clientPromise;
+    const db = client.db("loupex");
     
-    if (!res.ok) {
-      console.error('Failed to fetch categories:', res.status);
-      return [];
-    }
-    
-    const data = await res.json();
-    
-    if (!data.success) return [];
+    const categories = await db.collection("categories").find({}).toArray();
     
     const flatCategories: Array<{ _id: string; name: string }> = [];
-    data.data.forEach((category: { _id: string; name: string; subcategories?: string[] }) => {
-      flatCategories.push({ _id: category._id, name: category.name });
+    categories.forEach((category) => {
+      flatCategories.push({ 
+        _id: category._id.toString(), 
+        name: category.name 
+      });
       if (category.subcategories && category.subcategories.length > 0) {
         category.subcategories.forEach((subcat: string) => {
           flatCategories.push({
-            _id: `${category._id}-${subcat}`,
+            _id: `${category._id.toString()}-${subcat}`,
             name: subcat
           });
         });
@@ -71,7 +73,7 @@ async function getCategories() {
     
     return flatCategories;
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    console.error('❌ [Admin Products] Error fetching categories:', error);
     return [];
   }
 }

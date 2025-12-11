@@ -14,17 +14,22 @@
  * - Production: https://votredomaine.com
  */
 function getApiBaseUrl(): string {
-  // 1. Utiliser NEXT_PUBLIC_API_URL si disponible (produit + test)
-  if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) {
-    return process.env.NEXT_PUBLIC_API_URL;
-  }
-
-  // 2. Côté client: utiliser window.location.origin
+  // 1. Côté client: utiliser window.location.origin (le plus fiable)
   if (typeof window !== 'undefined') {
     return window.location.origin;
   }
 
-  // 3. Default: localhost
+  // 2. Utiliser NEXT_PUBLIC_API_URL si disponible
+  if (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+
+  // 3. Vercel: utiliser VERCEL_URL
+  if (typeof process !== 'undefined' && process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+
+  // 4. Default: localhost
   return 'http://localhost:3000';
 }
 
