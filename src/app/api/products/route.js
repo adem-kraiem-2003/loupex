@@ -9,6 +9,7 @@ import {
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
+import { revalidatePath } from "next/cache";
 
 // Décode tous les formats d'encodage pour détecter les payloads cachés
 function decodeAllEncodings(str) {
@@ -290,6 +291,13 @@ export async function POST(request) {
     };
 
     const result = await db.collection("products").insertOne(newProduct);
+
+    // ✅ Invalider le cache des pages produits en production
+    revalidatePath('/admin/products');
+    revalidatePath('/collection');
+    revalidatePath('/Vetements');
+    revalidatePath('/Chaussures');
+    revalidatePath('/', 'layout');
 
     return createdResponse(
       {

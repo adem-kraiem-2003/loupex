@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import clientPromise from "../../../lib/mongodb";
 import { ObjectId } from 'mongodb';
 import { logger } from "../../../lib/logger";
+import { revalidatePath } from "next/cache";
 
 // Mettre à jour le statut d'une commande
 export async function PUT(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const { status } = await request.json();
 
     if (!status) {
@@ -35,6 +36,9 @@ export async function PUT(request, { params }) {
         { status: 404 }
       );
     }
+
+    // ✅ Invalider le cache de la page admin/orders
+    revalidatePath('/admin/orders');
 
     return NextResponse.json({
       message: 'Statut de la commande mis à jour avec succès'
@@ -65,6 +69,9 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
+
+    // ✅ Invalider le cache de la page admin/orders
+    revalidatePath('/admin/orders');
 
     return NextResponse.json({
       message: 'Commande supprimée avec succès'

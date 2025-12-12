@@ -2,6 +2,7 @@ import clientPromise from "../../../lib/mongodb";
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { logger } from "../../../lib/logger";
+import { revalidatePath } from "next/cache";
 
 // GET - Récupérer un produit par ID
 export async function GET(request, { params }) {
@@ -105,6 +106,13 @@ export async function PUT(request, { params }) {
       );
     }
 
+    // ✅ Invalider le cache des pages produits en production
+    revalidatePath('/admin/products');
+    revalidatePath('/collection');
+    revalidatePath('/Vetements');
+    revalidatePath('/Chaussures');
+    revalidatePath(`/product/${id}`);
+
     return NextResponse.json({
       success: true,
       message: "Produit mis à jour avec succès",
@@ -146,6 +154,13 @@ export async function DELETE(request, { params }) {
         { status: 404 }
       );
     }
+
+    // ✅ Invalider le cache des pages produits en production
+    revalidatePath('/admin/products');
+    revalidatePath('/collection');
+    revalidatePath('/Vetements');
+    revalidatePath('/Chaussures');
+    revalidatePath('/', 'layout');
 
     return NextResponse.json({
       success: true,

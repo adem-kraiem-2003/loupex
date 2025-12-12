@@ -14,6 +14,7 @@ import {
   errorResponse, 
   createdResponse 
 } from "../../lib/api-validation";
+import { revalidatePath } from "next/cache";
 
 // 🔧 Headers CORS pour développement
 const corsHeaders = {
@@ -121,6 +122,9 @@ export async function POST(request) {
       severity: 'info',
       details: { orderId: result.insertedId.toString(), amount: validatedData.totalAmount },
     });
+
+    // ✅ Invalider le cache de la page admin/orders pour afficher la nouvelle commande
+    revalidatePath('/admin/orders');
 
     return createdResponse(
       {

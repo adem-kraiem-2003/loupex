@@ -2,12 +2,17 @@ import clientPromise from '../../lib/mongodb';
 import { OrdersClient } from './components';
 import type { Order, CustomerInfo, OrderItem, OrderStatus } from './types';
 
+// ✅ Force dynamic rendering - cette page fait des appels DB
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 /**
  * Récupère les commandes directement depuis MongoDB
  * Plus performant que les appels API en Server Component
  */
 async function getOrders(): Promise<Order[]> {
   try {
+    console.log('📋 [Admin Orders] Fetching orders from MongoDB...');
     const client = await clientPromise;
     const db = client.db("loupex");
     const orders = await db
@@ -15,6 +20,8 @@ async function getOrders(): Promise<Order[]> {
       .find({})
       .sort({ createdAt: -1 })
       .toArray();
+
+    console.log(`📋 [Admin Orders] Found ${orders.length} orders`);
 
     // Mapper les documents MongoDB vers le type Order
     return orders.map(order => ({
