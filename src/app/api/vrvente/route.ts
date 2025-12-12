@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../lib/auth";
 import { logger } from "../../lib/logger";
+import { revalidatePath } from "next/cache";
 
 // Collection settings pour stocker la config VRVente
 const SETTINGS_COLLECTION = "settings";
@@ -52,11 +53,17 @@ export async function GET() {
 
     logger.info(`[VRVente] GET - ${orderedProducts.length} produits récupérés`);
 
+    // ✅ CACHE HEADERS - VRVente GET cached pour 5 minutes (sélection admin peu fréquente)
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=3600"
+    });
+
     return NextResponse.json({
       success: true,
       data: orderedProducts,
       count: orderedProducts.length,
-    });
+    }, { headers });
   } catch (error) {
     logger.error("[VRVente] GET Error", error);
     return NextResponse.json(
@@ -158,6 +165,10 @@ export async function PUT(request: NextRequest) {
       `[VRVente] PUT - ${productIds.length} produits sélectionnés par ${session.user.email}`
     );
 
+    // ✅ Invalider le cache de la page d'accueil pour afficher les nouveaux produits VRVente
+    revalidatePath('/');
+    revalidatePath('/home');
+
     return NextResponse.json({
       success: true,
       message: `${productIds.length} produits VRVente mis à jour`,
@@ -202,6 +213,10 @@ export async function DELETE() {
     await db.collection(SETTINGS_COLLECTION).deleteOne({ key: VRVENTE_KEY });
 
     logger.info(`[VRVente] DELETE - Sélection supprimée par ${session.user.email}`);
+
+    // ✅ Invalider le cache de la page d'accueil
+    revalidatePath('/');
+    revalidatePath('/home');
 
     return NextResponse.json({
       success: true,

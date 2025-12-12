@@ -31,10 +31,10 @@ export async function getProducts(limit: number = 50): Promise<Product[]> {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     
+    // ✅ ISR 60 secondes - Évite le conflit cache: 'no-store' + revalidate
     const res = await fetch(`${baseUrl}/api/products?limit=${limit}`, {
-      cache: 'no-store', // Toujours frais
       headers: { 'Content-Type': 'application/json' },
-      next: { revalidate: 60 } // Cache 60s si ISR
+      next: { revalidate: 60 } // ISR: Revalide toutes les 60 secondes
     });
 
     if (!res.ok) {
@@ -59,12 +59,12 @@ export async function getProductsByCategory(
   try {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     
+    // ✅ ISR 60 secondes pour les produits par catégorie
     const res = await fetch(
       `${baseUrl}/api/products?category=${encodeURIComponent(category)}&limit=${limit}`,
       {
-        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        next: { revalidate: 60 }
+        next: { revalidate: 60 } // ISR: Revalide toutes les 60 secondes
       }
     );
 
@@ -85,10 +85,10 @@ export async function getProductById(productId: string): Promise<Product | null>
   try {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
     
+    // ✅ ISR 2 minutes pour les détails d'un produit
     const res = await fetch(`${baseUrl}/api/products/${productId}`, {
-      cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },
-      next: { revalidate: 60 }
+      next: { revalidate: 120 } // ISR: Revalide toutes les 2 minutes
     });
 
     if (!res.ok) return null;

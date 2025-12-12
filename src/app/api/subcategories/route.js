@@ -70,11 +70,17 @@ export async function GET(request) {
       subcat.productCount = productCount;
     }
 
+    // ✅ CACHE HEADERS - Subcategories GET cached pour 24h (dérivé des catégories)
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=86400, s-maxage=172800, stale-while-revalidate=604800"
+    });
+
     return NextResponse.json({
       success: true,
       data: subcategories,
       message: `${subcategories.length} sous-catégorie(s) trouvée(s)`
-    });
+    }, { headers });
 
   } catch (error) {
     logger.error('GET /api/subcategories failed', error, '[Subcategories]');

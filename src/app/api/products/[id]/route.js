@@ -31,10 +31,16 @@ export async function GET(request, { params }) {
       );
     }
 
+    // ✅ CACHE HEADERS - Product par ID cached pour 2 minutes (changements modérés)
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=120, s-maxage=300, stale-while-revalidate=3600"
+    });
+
     return NextResponse.json({
       success: true,
       data: product
-    });
+    }, { headers });
 
   } catch (error) {
     logger.error('GET /api/products/[id] failed', error, '[Products]');
