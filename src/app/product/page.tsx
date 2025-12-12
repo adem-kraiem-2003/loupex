@@ -372,6 +372,8 @@ function SingleProductContent() {
                 <ProductActions
                   productId={product._id}
                   productName={product.name}
+                  productPrice={product.price}
+                  productImageUrl={currentImages[0] || ''}
                 />
               </div>
             </div>

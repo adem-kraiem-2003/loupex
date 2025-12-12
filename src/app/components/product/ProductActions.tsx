@@ -7,11 +7,15 @@ import { useFav } from '@/app/hooks/useFav';
 interface ProductActionsProps {
   productId: string;
   productName: string;
+  productPrice: number;
+  productImageUrl: string;
 }
 
 export default function ProductActions({
   productId,
   productName,
+  productPrice,
+  productImageUrl,
 }: ProductActionsProps) {
   const { isFavorite, addToFavorites, removeFromFavorites } = useFav();
   const isCurrentFavorite = isFavorite(productId);
@@ -23,8 +27,8 @@ export default function ProductActions({
       addToFavorites({
         id: productId,
         title: productName,
-        imageUrl: '',
-        price: 0,
+        imageUrl: productImageUrl,
+        price: productPrice,
       });
     }
   };

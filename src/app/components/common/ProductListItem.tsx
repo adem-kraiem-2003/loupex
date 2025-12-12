@@ -25,6 +25,11 @@ export default function ProductListItem({
 }: ProductListItemProps) {
   const [isImageLoading, setIsImageLoading] = useState(true);
   const productPath = `/product?id=${id}`;
+  
+  // Utiliser une image placeholder si imageUrl est vide ou invalide
+  const validImageUrl = imageUrl && imageUrl.trim() !== '' 
+    ? imageUrl 
+    : '/placeholder-product.png';
 
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 group">
@@ -35,7 +40,7 @@ export default function ProductListItem({
         <div className="relative w-16 h-16 md:w-20 md:h-20 flex-shrink-0 overflow-hidden rounded-md">
           {isImageLoading && <ImageShimmer className="rounded-md" />}
           <OptimizedImage
-            src={imageUrl} 
+            src={validImageUrl} 
             alt={title} 
             fill
             sizes="(max-width: 768px) 64px, 80px"
@@ -46,8 +51,8 @@ export default function ProductListItem({
             }`}
             onLoad={() => setIsImageLoading(false)}
             onError={(e) => {
-              console.warn(`Erreur de chargement pour l'image:`, imageUrl);
-              (e.target as HTMLImageElement).src = '/api/placeholder/80/80';
+              console.warn(`Erreur de chargement pour l'image:`, validImageUrl);
+              (e.target as HTMLImageElement).src = '/placeholder-product.png';
               setIsImageLoading(false);
             }}
           />

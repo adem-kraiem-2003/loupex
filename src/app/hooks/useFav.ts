@@ -14,6 +14,7 @@ interface FavState {
   removeItem: (id: string) => void;
   clearFav: () => void;
   isFavorite: (id: string) => boolean;
+  cleanupInvalidItems: () => void;
 }
 
 // Store Zustand pour les favoris
@@ -41,9 +42,26 @@ export const useFavStore = create<FavState>()(
 
       // Vérifier si un produit est dans les favoris
       isFavorite: (id) => get().items.some((item) => item.id === id),
+      
+      // Nettoyer les favoris avec des données invalides (prix = 0 ou imageUrl vide)
+      cleanupInvalidItems: () =>
+        set((state) => ({
+          items: state.items.filter(
+            (item) => item.price > 0 && item.imageUrl && item.imageUrl.trim() !== ''
+          ),
+        })),
     }),
     {
       name: 'favorites-storage', // nom unique pour le storage
+      // Migration pour nettoyer les anciennes données invalides
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          // Nettoyer automatiquement les favoris invalides au chargement
+          setTimeout(() => {
+            state.cleanupInvalidItems();
+          }, 0);
+        }
+      },
     }
   )
 );
