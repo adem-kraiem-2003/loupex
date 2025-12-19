@@ -30,12 +30,17 @@ const UserMenu = memo(function UserMenu({
   const handleUserClick = useCallback(() => {
     if (isLoggingOut) return;
     
+    // Fermer le menu mobile si présent
+    if (onLogoutComplete) {
+      onLogoutComplete();
+    }
+    
     if (isAuthenticated) {
       setShowLogoutConfirm(true);
     } else {
       router.push('/singup');
     }
-  }, [isAuthenticated, router, isLoggingOut]);
+  }, [isAuthenticated, router, isLoggingOut, onLogoutComplete]);
 
   // ✅ SIMPLE: Logout - juste appeler logout() qui gère tout
   const handleLogout = useCallback(async () => {
