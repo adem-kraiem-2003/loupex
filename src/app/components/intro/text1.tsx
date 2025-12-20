@@ -1,10 +1,7 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText as GSAPSplitText } from 'gsap/SplitText';
-import { useGSAP } from '@gsap/react';
+'use client';
 
-gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { motion, Variants, useAnimation, easeOut } from 'framer-motion';
 
 export interface SplitTextProps {
   text: string;
@@ -13,13 +10,28 @@ export interface SplitTextProps {
   duration?: number;
   ease?: string | ((t: number) => number);
   splitType?: 'chars' | 'words' | 'lines' | 'words, chars';
-  from?: gsap.TweenVars;
-  to?: gsap.TweenVars;
+  from?: {
+    opacity?: number;
+    y?: number;
+    x?: number;
+    rotateX?: number;
+    rotateY?: number;
+    scale?: number;
+  };
+  to?: {
+    opacity?: number;
+    y?: number;
+    x?: number;
+    rotateX?: number;
+    rotateY?: number;
+    scale?: number;
+  };
   threshold?: number;
   rootMargin?: string;
   tag?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span';
   textAlign?: React.CSSProperties['textAlign'];
   onLetterAnimationComplete?: () => void;
+  startAnimation?: boolean;
 }
 
 const SplitText: React.FC<SplitTextProps> = ({
@@ -27,181 +39,183 @@ const SplitText: React.FC<SplitTextProps> = ({
   className = '',
   delay = 100,
   duration = 0.6,
-  ease = 'power3.out',
+  ease = 'easeOut',
   splitType = 'chars',
   from = { opacity: 0, y: 40 },
   to = { opacity: 1, y: 0 },
   threshold = 0.1,
   rootMargin = '-100px',
-  tag = 'p',
+  tag = 'h1',
   textAlign = 'center',
-  onLetterAnimationComplete
+  onLetterAnimationComplete,
+  startAnimation = false
 }) => {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const animationCompletedRef = useRef(false);
-  const [fontsLoaded, setFontsLoaded] = useState<boolean>(false);
+  const ref = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+  const controls = useAnimation();
 
+  // Diviser le texte en segments
+  const segments = useMemo(() => {
+    if (splitType === 'chars') {
+      return text.split('');
+    } else if (splitType === 'words') {
+      return text.split(' ');
+    } else if (splitType === 'words, chars') {
+      return text.split(' ').flatMap((word, idx, arr) => [
+        ...word.split(''),
+        idx < arr.length - 1 ? ' ' : null
+      ]).filter(Boolean) as string[];
+    }
+    return text.split('');
+  }, [text, splitType]);
+
+  // Observer pour la détection d'intersection
   useEffect(() => {
-    if (document.fonts.status === 'loaded') {
-      setFontsLoaded(true);
-    } else {
-      document.fonts.ready.then(() => {
-        setFontsLoaded(true);
-      });
-    }
-  }, []);
+    if (!ref.current) return;
 
-  useGSAP(
-    () => {
-      if (!ref.current || !text || !fontsLoaded) return;
-      const el = ref.current as HTMLElement & {
-        _rbsplitInstance?: GSAPSplitText;
-      };
-
-      if (el._rbsplitInstance) {
-        try {
-          el._rbsplitInstance.revert();
-        } catch {
-          // Ignorer les erreurs de revert
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.unobserve(ref.current as Element);
         }
-        el._rbsplitInstance = undefined;
+      },
+      {
+        threshold: threshold,
+        rootMargin: rootMargin
       }
+    );
 
-      const startPct = (1 - threshold) * 100;
-      const marginMatch = /^(-?\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(rootMargin);
-      const marginValue = marginMatch ? parseFloat(marginMatch[1]) : 0;
-      const marginUnit = marginMatch ? marginMatch[2] || 'px' : 'px';
-      const sign =
-        marginValue === 0
-          ? ''
-          : marginValue < 0
-            ? `-=${Math.abs(marginValue)}${marginUnit}`
-            : `+=${marginValue}${marginUnit}`;
-      const start = `top ${startPct}%${sign}`;
-      let targets: Element[] = [];
-      const assignTargets = (self: GSAPSplitText) => {
-        if (splitType.includes('chars') && (self as GSAPSplitText).chars?.length)
-          targets = (self as GSAPSplitText).chars;
-        if (!targets.length && splitType.includes('words') && self.words.length) targets = self.words;
-        if (!targets.length && splitType.includes('lines') && self.lines.length) targets = self.lines;
-        if (!targets.length) targets = self.chars || self.words || self.lines;
-      };
-      const splitInstance = new GSAPSplitText(el, {
-        type: splitType,
-        smartWrap: true,
-        autoSplit: splitType === 'lines',
-        linesClass: 'split-line',
-        wordsClass: 'split-word',
-        charsClass: 'split-char',
-        reduceWhiteSpace: false,
-        onSplit: (self: GSAPSplitText) => {
-          assignTargets(self);
-          return gsap.fromTo(
-            targets,
-            { ...from },
-            {
-              ...to,
-              duration,
-              ease,
-              stagger: delay / 1000,
-              scrollTrigger: {
-                trigger: el,
-                start,
-                once: true,
-                fastScrollEnd: true,
-                anticipatePin: 0.4
-              },
-              onComplete: () => {
-                animationCompletedRef.current = true;
-                onLetterAnimationComplete?.();
-              },
-              willChange: 'transform, opacity',
-              force3D: true
-            }
-          );
-        }
-      });
-      el._rbsplitInstance = splitInstance;
-      return () => {
-        ScrollTrigger.getAll().forEach(st => {
-          if (st.trigger === el) st.kill();
-        });
-        try {
-          splitInstance.revert();
-        } catch {
-          // Ignorer les erreurs de revert
-        }
-        el._rbsplitInstance = undefined;
-      };
-    },
-    {
-      dependencies: [
-        text,
-        delay,
-        duration,
-        ease,
-        splitType,
-        JSON.stringify(from),
-        JSON.stringify(to),
-        threshold,
-        rootMargin,
-        fontsLoaded,
-        onLetterAnimationComplete
-      ],
-      scope: ref
+    observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, [threshold, rootMargin]);
+
+  // Déclencher l'animation
+  useEffect(() => {
+    if (startAnimation || inView) {
+      controls.start('visible');
     }
-  );
+  }, [startAnimation, inView, controls]);
+
+  // Callback d'achèvement
+  const handleAnimationComplete = useCallback(() => {
+    onLetterAnimationComplete?.();
+  }, [onLetterAnimationComplete]);
+
+  // Mapper l'ease string vers une fonction Framer Motion
+  const getFramerEase = (easeValue: string | ((t: number) => number)): any => {
+    if (typeof easeValue === 'function') return easeValue;
+    
+    const easeMap: Record<string, any> = {
+      'power3.out': 'easeOut',
+      'easeOut': 'easeOut',
+      'easeIn': 'easeIn',
+      'easeInOut': 'easeInOut',
+      'circOut': 'circOut',
+      'circIn': 'circIn',
+      'backOut': 'backOut',
+      'backIn': 'backIn',
+      'linear': 'linear'
+    };
+    
+    return easeMap[easeValue] || 'easeOut';
+  };
+
+  // Variants pour le conteneur
+  const container: Variants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: delay / 1000,
+        delayChildren: 0,
+        onComplete: handleAnimationComplete
+      }
+    }
+  };
+
+  // Variants pour chaque lettre/mot
+  const item: Variants = {
+    hidden: {
+      opacity: from.opacity ?? 0,
+      y: from.y ?? 0,
+      x: from.x ?? 0,
+      rotateX: from.rotateX ?? 0,
+      rotateY: from.rotateY ?? 0,
+      scale: from.scale ?? 1,
+      transformPerspective: 1200
+    },
+    visible: {
+      opacity: to.opacity ?? 1,
+      y: to.y ?? 0,
+      x: to.x ?? 0,
+      rotateX: to.rotateX ?? 0,
+      rotateY: to.rotateY ?? 0,
+      scale: to.scale ?? 1,
+      transition: {
+        duration,
+        ease: getFramerEase(ease),
+        type: 'tween'
+      }
+    }
+  };
+
+  const containerStyle: React.CSSProperties = {
+    textAlign,
+    wordWrap: 'break-word',
+    willChange: 'transform, opacity',
+    perspective: '1200px'
+  };
+
+  const classes = `split-parent inline-block whitespace-normal ${className}`;
 
   const renderTag = () => {
-    const style: React.CSSProperties = {
-      textAlign,
-      wordWrap: 'break-word',
-      willChange: 'transform, opacity'
-    };
-    const classes = `split-parent overflow-hidden inline-block whitespace-normal ${className}`;
+    const content = (
+      <motion.div
+        ref={ref as any}
+        style={containerStyle}
+        className={classes}
+        variants={container}
+        initial="hidden"
+        animate={controls}
+      >
+        {segments.map((segment, index) => (
+          <motion.span
+            key={`${segment}-${index}`}
+            variants={item}
+            className="inline-block"
+            style={{
+              marginRight: splitType === 'words' && segment !== ' ' ? '0.1em' : '0',
+              willChange: 'transform, opacity',
+              transformStyle: 'preserve-3d'
+            }}
+          >
+            {segment === ' ' ? '\u00A0' : segment}
+          </motion.span>
+        ))}
+      </motion.div>
+    );
+
     switch (tag) {
       case 'h1':
-        return (
-          <h1 ref={ref} style={style} className={classes}>
-            {text}
-          </h1>
-        );
+        return <h1 className="inline-block">{content}</h1>;
       case 'h2':
-        return (
-          <h2 ref={ref} style={style} className={classes}>
-            {text}
-          </h2>
-        );
+        return <h2 className="inline-block">{content}</h2>;
       case 'h3':
-        return (
-          <h3 ref={ref} style={style} className={classes}>
-            {text}
-          </h3>
-        );
+        return <h3 className="inline-block">{content}</h3>;
       case 'h4':
-        return (
-          <h4 ref={ref} style={style} className={classes}>
-            {text}
-          </h4>
-        );
+        return <h4 className="inline-block">{content}</h4>;
       case 'h5':
-        return (
-          <h5 ref={ref} style={style} className={classes}>
-            {text}
-          </h5>
-        );
+        return <h5 className="inline-block">{content}</h5>;
       case 'h6':
-        return (
-          <h6 ref={ref} style={style} className={classes}>
-            {text}
-          </h6>
-        );
+        return <h6 className="inline-block">{content}</h6>;
+      case 'p':
+        return <p className="inline-block">{content}</p>;
+      case 'span':
+        return <span className="inline-block">{content}</span>;
       default:
-        return (
-          <p ref={ref} style={style} className={classes}>
-            {text}
-          </p>
-        );
+        return content;
     }
   };
 

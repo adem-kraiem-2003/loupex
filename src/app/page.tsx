@@ -5,10 +5,9 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import AnimatedPage from './components/AnimatedPage';
 import BlurText from './components/intro/text2';
 
-// Import dynamique pour éviter les problèmes SSR avec GSAP
+// Import dynamique pour éviter les problèmes SSR avec Framer Motion
 const SplitText = dynamic(() => import('./components/intro/text1'), {
   ssr: false,
   loading: () => (
@@ -22,10 +21,21 @@ const SplitText = dynamic(() => import('./components/intro/text1'), {
 export default function IntroPage() {
   const [isAnimating, setIsAnimating] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     setMounted(true);
+    
+    // Détecter si on est sur mobile
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768); // 768px est le breakpoint 'md' de Tailwind
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   const ANIMATION_CONFIG = {
@@ -72,15 +82,17 @@ export default function IntroPage() {
               text="LOUPEX"
               className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
                       text-black drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]"
-              delay={120}
-              duration={0.7}
-              ease="power3.out"
+              delay={80}
+              duration={0.6}
+              ease="easeOut"
               splitType="chars"
               from={{ opacity: 0, y: 50, rotateX: -90 }}
               to={{ opacity: 1, y: 0, rotateX: 0 }}
               threshold={0.1}
               rootMargin="-50px"
               textAlign="center"
+              startAnimation={true}
+              tag="h1"
             />
           ) : (
             <h1 className="text-6xl sm:text-8xl md:text-10xl lg:text-9xl font-extrabold tracking-wider
@@ -130,7 +142,7 @@ export default function IntroPage() {
                 }}
                 animate={{
                   opacity: [0, 1, 1, 1],
-                  scale: [1.1, 1.1, 1, 35],
+                  scale: isMobile ? [1.1, 1.1, 1, 25] : [1.1, 1.1, 1, 22],
                   clipPath: [
                     'inset(0 0 100% 0)',
                     'inset(0 0 0% 0)',
@@ -149,9 +161,11 @@ export default function IntroPage() {
                   src="/m.png"
                   alt="Griffes"
                   fill
-                  className="object-contain object-center transform -translate-x-4"
+                  className={`object-contain object-center transform -translate-x-4 ${
+                    isMobile ? 'scale-100' : 'scale-100 md:scale-125'
+                  }`}
                   priority
-                  sizes="100vw"
+                  sizes="(max-width: 768px) 100vw, 100vw"
                 />
               </motion.div>
 
