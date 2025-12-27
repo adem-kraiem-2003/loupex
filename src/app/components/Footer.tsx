@@ -78,8 +78,8 @@ export default function Footer() {
                   <Mail size={16} className="text-white" />
                 </div>
                 <div className="text-center">
-                  <p className="font-body font-medium text-white/90">contact@loupex.com</p>
-                  <p className="font-body text-white/70 text-sm">Réponse sous 24h</p>
+                  <p className="font-body font-medium text-white/90">Sahloul Sousse</p>
+                  <p className="font-body text-white/70 text-sm">Tunisie</p>
                 </div>
               </div>
               
@@ -89,8 +89,8 @@ export default function Footer() {
                   <MapPin size={16} className="text-white" />
                 </div>
                 <div className="text-center">
-                  <p className="font-body font-medium text-white/90">123 Rue de la Mode</p>
-                  <p className="font-body text-white/70 text-sm">75001 Paris, France</p>
+                  <p className="font-body font-medium text-white/90">Sahloul Sousse</p>
+                  <p className="font-body text-white/70 text-sm">Tunisie</p>
                 </div>
               </div>
             </div>
