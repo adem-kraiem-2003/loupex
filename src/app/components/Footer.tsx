@@ -67,7 +67,7 @@ export default function Footer() {
                   <Phone size={16} className="text-white" />
                 </div>
                 <div className="text-center">
-                  <p className="font-body font-medium text-white/90">01 23 45 67 89</p>
+                  <p className="font-body font-medium text-white/90">56 567 787</p>
                   <p className="font-body text-white/70 text-sm">24h/24h</p>
                 </div>
               </div>
@@ -78,8 +78,8 @@ export default function Footer() {
                   <Mail size={16} className="text-white" />
                 </div>
                 <div className="text-center">
-                  <p className="font-body font-medium text-white/90">Sahloul Sousse</p>
-                  <p className="font-body text-white/70 text-sm">Tunisie</p>
+                  <p className="font-body font-medium text-white/90">loupex04@gmail.com</p>
+                  <p className="font-body text-white/70 text-sm">Réponse sous 24h</p>
                 </div>
               </div>
               
