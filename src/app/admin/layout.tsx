@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { useSession, signOut } from 'next-auth/react';
-import { LogOut, AlertCircle, Shield, User } from 'lucide-react';
+import { LogOut, AlertCircle, Shield } from 'lucide-react';
 import AdminSidebar from '../components/admin/sidebar';
+import AdminMobileHeader from '../components/admin/AdminMobileHeader';
 
 const SESSION_DURATION = 15 * 60; // 15 minutes
 
@@ -12,15 +13,10 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // ============================================================================
-  // ✅ SESSION = UNIQUEMENT POUR AFFICHAGE UI
-  // Pas de vérification, pas de redirection, le MIDDLEWARE a déjà protégé
-  // ============================================================================
   const { data: session, status } = useSession();
   const [timeLeft, setTimeLeft] = useState<number>(SESSION_DURATION);
   const [showWarning, setShowWarning] = useState(false);
 
-  // Debug logs (optionnel)
   useEffect(() => {
     console.log('[AdminLayout] UI - Status:', status, '| Role:', session?.user?.role || 'N/A');
   }, [session, status]);
@@ -59,9 +55,6 @@ export default function AdminLayout({
     }
   };
 
-  // ============================================================================
-  // AFFICHAGE - Loader simple pendant chargement
-  // ============================================================================
   if (status === 'loading') {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -74,44 +67,55 @@ export default function AdminLayout({
   const seconds = timeLeft % 60;
   const userEmail = session?.user?.email || 'Admin';
 
-  // ============================================================================
-  // ✅ RENDU DIRECT - Le middleware a déjà vérifié l'accès
-  // ============================================================================
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {showWarning && (
-        <div className="fixed top-0 left-0 right-0 bg-red-600 text-white px-4 py-3 flex items-center gap-2 z-50">
-          <AlertCircle size={20} />
-          <span>Session expire dans {minutes}:{String(seconds).padStart(2, '0')}</span>
-        </div>
-      )}
+    <div className="min-h-screen bg-gray-50">
+      {/* Mobile Header */}
+      <AdminMobileHeader userEmail={userEmail} timeLeft={timeLeft} />
 
-      <AdminSidebar />
+      {/* Desktop Layout */}
+      <div className="hidden md:flex">
+        {/* Sidebar Desktop */}
+        <AdminSidebar />
 
-      <div className="flex-1 overflow-auto">
-        <div className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-40">
-          <div>
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-green-600" />
-              <h1 className="text-lg font-semibold text-gray-900">Administration</h1>
+        {/* Main Content */}
+        <div className="flex-1 overflow-auto">
+          {/* Desktop Header Bar */}
+          {showWarning && (
+            <div className="fixed top-0 left-0 right-0 bg-red-600 text-white px-4 py-3 flex items-center gap-2 z-50 md:left-64">
+              <AlertCircle size={20} />
+              <span>Session expire dans {minutes}:{String(seconds).padStart(2, '0')}</span>
             </div>
-            <p className="text-sm text-gray-500">{userEmail}</p>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <div className={`text-sm font-mono px-3 py-1 rounded ${timeLeft <= 120 ? 'bg-red-100 text-red-700' : 'bg-gray-100'}`}>
-              {minutes}:{String(seconds).padStart(2, '0')}
-            </div>
-            <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm">
-              <LogOut size={18} />
-              Quitter
-            </button>
-          </div>
-        </div>
+          )}
 
-        <div className={showWarning ? 'mt-14' : ''}>
-          {children}
+          <div className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-40">
+            <div>
+              <div className="flex items-center gap-2">
+                <Shield className="w-5 h-5 text-green-600" />
+                <h1 className="text-lg font-semibold text-gray-900">Administration</h1>
+              </div>
+              <p className="text-sm text-gray-500">{userEmail}</p>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <div className={`text-sm font-mono px-3 py-1 rounded ${timeLeft <= 120 ? 'bg-red-100 text-red-700' : 'bg-gray-100'}`}>
+                {minutes}:{String(seconds).padStart(2, '0')}
+              </div>
+              <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm">
+                <LogOut size={18} />
+                Quitter
+              </button>
+            </div>
+          </div>
+
+          <div className={showWarning ? 'mt-14' : ''}>
+            {children}
+          </div>
         </div>
+      </div>
+
+      {/* Mobile Content */}
+      <div className="md:hidden">
+        {children}
       </div>
     </div>
   );
