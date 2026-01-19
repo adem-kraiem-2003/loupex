@@ -4,6 +4,20 @@ import { ObjectId } from "mongodb";
 import { logger } from "../../../lib/logger";
 import { revalidatePath } from "next/cache";
 
+// ============================================================================
+// HELPER
+// ============================================================================
+
+/**
+ * Calcule le stock total depuis les variantes
+ */
+function calculateTotalStock(stockVariants) {
+  if (!stockVariants || stockVariants.length === 0) {
+    return 0;
+  }
+  return stockVariants.reduce((total, v) => total + (v.stock || 0), 0);
+}
+
 // GET - Récupérer un produit par ID
 export async function GET(request, { params }) {
   try {
@@ -98,6 +112,14 @@ export async function PUT(request, { params }) {
       const currentPrice = updateData.price || existingProduct.price;
       const currentDiscount = updateData.discount !== undefined ? updateData.discount : existingProduct.discount;
       updateData.price = currentDiscount > 0 ? currentPrice * (1 - currentDiscount / 100) : currentPrice;
+    }
+
+    // ✅ NOUVEAU: Recalculer le stock total si stockVariants est modifié
+    if (updateData.stockVariants !== undefined) {
+      const totalStock = calculateTotalStock(updateData.stockVariants);
+      updateData.stock = totalStock;
+      updateData.quantity = totalStock;
+      updateData.inStock = totalStock > 0;
     }
 
     const result = await db.collection("products").updateOne(

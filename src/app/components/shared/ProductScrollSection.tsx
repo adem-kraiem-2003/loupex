@@ -14,6 +14,7 @@ interface Product {
   quantity?: number;
   colors?: string[];
   createdAt?: string;
+  category?: string;
 }
 
 interface ProductScrollSectionProps {
@@ -220,6 +221,7 @@ export default function ProductScrollSection({
                       tags={product.tags}
                       stockStatus={product.quantity && product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
                       availableColors={product.processedColors}
+                      category={product.category}
                       context="home"
                       onViewMore={() => handleViewProduct(product._id)}
                       className="transform transition-all duration-300 hover:scale-[1.02]"

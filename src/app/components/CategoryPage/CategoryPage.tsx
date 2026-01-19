@@ -40,6 +40,7 @@ interface Product {
   price: number;
   originalPrice?: number;
   category: string;
+  gender?: string;
   brand?: string;
   sizes: string[];
   colors: string[];
@@ -50,6 +51,7 @@ interface Product {
 
 interface Filters {
   sortBy: string;
+  gender: 'all' | 'homme' | 'femme';
 }
 
 interface CategoryPageProps {
@@ -84,21 +86,31 @@ export default function CategoryPage({
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest' });
+  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest', gender: 'all' });
   const [displayCount, setDisplayCount] = useState(8); // Pagination - réduit pour LCP rapide
 
-  // Fonction de tri mémorisée
-  const sortProducts = useCallback((list: Product[], sortBy: string) => {
-    const arr = [...list];
+  // Fonction de tri et filtrage combinés
+  const applyFilters = useCallback((list: Product[], sortBy: string, gender: 'all' | 'homme' | 'femme') => {
+    let filtered = [...list];
+    
+    // Appliquer le filtre genre si différent de 'all'
+    if (gender !== 'all') {
+      filtered = filtered.filter((p: Product) => {
+        const productGender = p.gender?.toLowerCase() || 'unisexe';
+        return productGender === gender || productGender === 'unisexe';
+      });
+    }
+    
+    // Appliquer le tri
     switch (sortBy) {
       case 'price-asc':
-        return arr.sort((a, b) => a.price - b.price);
+        return filtered.sort((a, b) => a.price - b.price);
       case 'price-desc':
-        return arr.sort((a, b) => b.price - a.price);
+        return filtered.sort((a, b) => b.price - a.price);
       case 'name':
-        return arr.sort((a, b) => a.name.localeCompare(b.name));
+        return filtered.sort((a, b) => a.name.localeCompare(b.name));
       default:
-        return arr;
+        return filtered;
     }
   }, []);
 
@@ -159,7 +171,7 @@ export default function CategoryPage({
           }
 
           setProducts(filtered);
-          setFilteredProducts(sortProducts(filtered, filters.sortBy));
+          setFilteredProducts(applyFilters(filtered, filters.sortBy, filters.gender));
           setDisplayCount(12);
         } else {
           console.error('❌ [CategoryPage] Invalid response format:', json);
@@ -172,24 +184,24 @@ export default function CategoryPage({
     };
 
     fetchProducts();
-  }, [categoryFilters, filters.sortBy, sortProducts]);
+  }, [categoryFilters, filters.sortBy, filters.gender, applyFilters]);
 
   // Update filter avec réduction des re-renders
   const updateFilter = useCallback((type: keyof Filters, value: string) => {
     setFilters(prev => {
       const next = { ...prev, [type]: value };
-      setFilteredProducts(sortProducts(products, next.sortBy));
+      setFilteredProducts(applyFilters(products, next.sortBy, next.gender));
       setDisplayCount(12);
       return next;
     });
-  }, [products, sortProducts]);
+  }, [products, applyFilters]);
 
   // Clear filters
   const clearFilters = useCallback(() => {
-    setFilters({ sortBy: 'newest' });
-    setFilteredProducts(sortProducts(products, 'newest'));
+    setFilters({ sortBy: 'newest', gender: 'all' });
+    setFilteredProducts(applyFilters(products, 'newest', 'all'));
     setDisplayCount(12);
-  }, [products, sortProducts]);
+  }, [products, applyFilters]);
 
   // Afficher seulement les produits demandés (pagination)
   const displayedProducts = useMemo(() => {
@@ -216,6 +228,8 @@ export default function CategoryPage({
       <CategoryHeader 
         sortBy={filters.sortBy} 
         onSortChange={(value) => updateFilter('sortBy', value)}
+        genderFilter={filters.gender}
+        onGenderChange={(value) => updateFilter('gender', value)}
         backButton={backButton}
       />
 

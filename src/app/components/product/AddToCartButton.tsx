@@ -35,8 +35,9 @@ export default function AddToCartButton({
   const getButtonText = () => {
     if (!isInStock) return 'Produit indisponible';
     if (needsModel && !hasModel) return 'Choisissez un modèle';
-    if (needsSize && !hasSize) return 'Choisissez une taille';
+    // ✅ RÈGLE 1: Couleur doit être sélectionnée AVANT la taille
     if (needsColor && !hasColor) return 'Choisissez une couleur';
+    if (needsSize && !hasSize) return 'Choisissez une taille';
     return 'Ajouter au panier';
   };
 

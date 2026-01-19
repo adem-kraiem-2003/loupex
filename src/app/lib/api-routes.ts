@@ -75,10 +75,10 @@ export const API_ROUTES = {
 
   // ======== COMMANDES ========
   ORDERS: {
-    LIST: () => buildApiUrl('/api/orders'),
-    GET_BY_ID: (id: string) => buildApiUrl(`/api/orders/${id}`),
-    CREATE: () => buildApiUrl('/api/orders'),
-    UPDATE: (id: string) => buildApiUrl(`/api/orders/${id}`),
+    LIST: () => buildApiUrl('/api/orders-v2'),
+    GET_BY_ID: (id: string) => buildApiUrl(`/api/orders-v2/${id}`),
+    CREATE: () => buildApiUrl('/api/orders-v2'),
+    UPDATE: (id: string) => buildApiUrl(`/api/orders-v2/${id}`),
   },
 
   // ======== PAIEMENTS ========

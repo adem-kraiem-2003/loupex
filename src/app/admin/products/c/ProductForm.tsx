@@ -5,6 +5,7 @@ import { BasicInfoFields } from './BasicInfoFields';
 import { SizeSelector } from './SizeSelector';
 import { ColorSelector } from './ColorSelector';
 import { SimilarProductsSelector } from './SimilarProductsSelector';
+import { StockVariantManager } from './StockVariantManager';
 
 import { ImageUploader } from './ImageUploader';
 import { FormActions } from './FormActions';
@@ -29,12 +30,14 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
     formData,
     selectedSizes,
     selectedColors,
+    stockVariants,
     similarProducts,
     handleChange,
     handleSizeToggle,
     handleAddColor,
     handleRemoveColor,
     handleUpdateColorName,
+    handleUpdateStockVariants,
     setSimilarProducts,
     resetForm,
     loadProduct
@@ -109,6 +112,8 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
         sizes: sortedSizes,
         colors: selectedColors.map(c => `${c.name}:${c.hex}`),
         images: imageColorPairs,
+        // ✅ NOUVEAU: Stock par variante (couleur × taille)
+        stockVariants: stockVariants,
         // ✅ Ajouter les couleurs/tailles non disponibles
         unavailableColors: [],
         unavailableSizes: [],
@@ -179,8 +184,13 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
           onUpdateName={handleUpdateColorName}
         />
 
-        {/* ✅ Nouveau: Gestion du stock par variante (Taille × Couleur) */}
-        
+        {/* ✅ Gestion du stock par variante (Taille × Couleur) */}
+        <StockVariantManager
+          selectedColors={selectedColors}
+          selectedSizes={selectedSizes}
+          stockVariants={stockVariants}
+          onChange={handleUpdateStockVariants}
+        />
 
         <ImageUploader
           images={images}

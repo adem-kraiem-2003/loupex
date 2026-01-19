@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { AlertTriangle } from 'lucide-react';
 
 interface StockVariant {
   size: string;
@@ -19,7 +18,10 @@ interface ProductSizeSelectorProps {
 }
 
 /**
- * Sélecteur de taille amélioré avec affichage du stock
+ * Sélecteur de taille - RÈGLES STRICTES:
+ * 1. Ne s'affiche QUE si une couleur est sélectionnée
+ * 2. Affiche UNIQUEMENT les tailles avec stock > 0 pour la couleur sélectionnée
+ * 3. Les tailles sans stock sont MASQUÉES (pas désactivées)
  */
 const ProductSizeSelector = memo(function ProductSizeSelector({
   sizes,
@@ -29,113 +31,121 @@ const ProductSizeSelector = memo(function ProductSizeSelector({
   onSelect,
 }: ProductSizeSelectorProps) {
   
-  // Calculer le stock pour chaque taille en fonction de la couleur sélectionnée
-  const sizeStockMap = useMemo(() => {
-    const map: Record<string, { stock: number; hasVariants: boolean }> = {};
+  // ✅ RÈGLE 1: Ne pas afficher si aucune couleur sélectionnée
+  // ET si des stockVariants existent (sinon fallback sur l'ancien comportement)
+  const requiresColorFirst = stockVariants.length > 0;
+  
+  // ✅ RÈGLE 3: Filtrer les tailles disponibles pour la couleur sélectionnée
+  const availableSizes = useMemo(() => {
+    // Si pas de variantes de stock, afficher toutes les tailles
+    if (stockVariants.length === 0) {
+      return sizes;
+    }
     
-    sizes.forEach(size => {
-      if (stockVariants.length === 0) {
-        // Pas de variantes = stock non géré par variante
-        map[size] = { stock: -1, hasVariants: false };
-      } else if (selectedColorHex) {
-        // Couleur sélectionnée: afficher le stock pour cette combinaison
-        const variant = stockVariants.find(
-          v => v.size === size && v.colorHex === selectedColorHex
-        );
-        map[size] = { 
-          stock: variant?.stock ?? 0, 
-          hasVariants: true 
-        };
-      } else {
-        // Pas de couleur sélectionnée: afficher le stock total pour cette taille
-        const totalForSize = stockVariants
-          .filter(v => v.size === size)
-          .reduce((sum, v) => sum + v.stock, 0);
-        map[size] = { 
-          stock: totalForSize, 
-          hasVariants: true 
-        };
-      }
+    // Si pas de couleur sélectionnée, retourner un tableau vide
+    if (!selectedColorHex) {
+      return [];
+    }
+    
+    // Filtrer les tailles qui ont du stock pour cette couleur
+    return sizes.filter(size => {
+      const variant = stockVariants.find(
+        v => v.size === size && v.colorHex === selectedColorHex
+      );
+      return variant && variant.stock > 0;
     });
-    
-    return map;
   }, [sizes, selectedColorHex, stockVariants]);
 
+  // ✅ RÈGLE 1: Ne pas afficher le sélecteur si couleur requise mais non sélectionnée
+  if (requiresColorFirst && !selectedColorHex) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-black">Taille</h3>
+        </div>
+        <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 text-center">
+          <p className="text-gray-500 text-sm">
+            👆 Veuillez d'abord sélectionner une couleur
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Si aucune taille disponible
   if (sizes.length === 0) return null;
+
+  // ✅ RÈGLE 3: Si des tailles existent mais aucune disponible pour cette couleur
+  if (requiresColorFirst && availableSizes.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-black">Taille</h3>
+        </div>
+        <div className="p-4 bg-red-50 rounded-lg border border-red-200 text-center">
+          <p className="text-red-600 text-sm">
+            ❌ Aucune taille disponible pour cette couleur
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-bold text-black">Taille</h3>
         {stockVariants.length > 0 && (
-          <span className="text-xs text-gray-500">
-            {selectedColorHex ? 'Stock pour cette couleur' : 'Stock total'}
+          <span className="text-xs text-green-600 font-medium">
+            {availableSizes.length} taille(s) disponible(s)
           </span>
         )}
       </div>
       
       <div className="grid grid-cols-4 gap-2">
-        {sizes.map((size) => {
-          const { stock, hasVariants } = sizeStockMap[size] || { stock: -1, hasVariants: false };
-          const isOutOfStock = hasVariants && stock === 0;
-          const isLowStock = hasVariants && stock > 0 && stock <= 3;
+        {/* ✅ RÈGLE 3: Afficher UNIQUEMENT les tailles disponibles */}
+        {availableSizes.map((size) => {
           const isSelected = selectedSize === size;
+          
+          // Récupérer le stock pour afficher un indicateur
+          const variant = stockVariants.find(
+            v => v.size === size && v.colorHex === selectedColorHex
+          );
+          const stock = variant?.stock ?? 0;
+          const isLowStock = stock > 0 && stock <= 3;
           
           return (
             <button
               key={size}
-              onClick={() => !isOutOfStock && onSelect(size)}
-              disabled={isOutOfStock}
+              onClick={() => onSelect(size)}
               className={`relative py-3 px-4 border rounded-lg font-medium text-sm transition-all ${
-                isOutOfStock
-                  ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed line-through'
-                  : isSelected
-                    ? 'border-black bg-black text-white'
-                    : 'border-black/30 text-black hover:border-black'
+                isSelected
+                  ? 'border-black bg-black text-white'
+                  : 'border-black/30 text-black hover:border-black hover:bg-gray-50'
               }`}
-              title={
-                isOutOfStock 
-                  ? 'Rupture de stock' 
-                  : hasVariants 
-                    ? `${stock} en stock` 
-                    : size
-              }
+              title={stockVariants.length > 0 ? `${stock} en stock` : size}
             >
               {size}
               
-              {/* Badge de stock */}
-              {hasVariants && (
-                <>
-                  {isOutOfStock && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center">
-                      <AlertTriangle size={10} className="text-white" />
-                    </span>
-                  )}
-                  {isLowStock && !isOutOfStock && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold">
-                      {stock}
-                    </span>
-                  )}
-                </>
+              {/* Badge stock faible */}
+              {isLowStock && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold">
+                  {stock}
+                </span>
               )}
             </button>
           );
         })}
       </div>
       
-      {/* Légende */}
-      {stockVariants.length > 0 && (
-        <div className="flex items-center gap-4 text-xs text-gray-500">
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-amber-500 rounded-full" />
-            <span>Stock limité (≤3)</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-red-500 rounded-full flex items-center justify-center">
-              <AlertTriangle size={8} className="text-white" />
-            </div>
-            <span>Rupture</span>
-          </div>
+      {/* Légende uniquement si stock faible existe */}
+      {stockVariants.length > 0 && availableSizes.some(size => {
+        const variant = stockVariants.find(v => v.size === size && v.colorHex === selectedColorHex);
+        return variant && variant.stock > 0 && variant.stock <= 3;
+      }) && (
+        <div className="flex items-center gap-2 text-xs text-gray-500">
+          <div className="w-3 h-3 bg-amber-500 rounded-full" />
+          <span>Stock limité</span>
         </div>
       )}
     </div>

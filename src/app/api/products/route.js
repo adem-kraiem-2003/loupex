@@ -11,6 +11,23 @@ import {
 } from "../../lib/api-validation";
 import { revalidatePath } from "next/cache";
 
+// ============================================================================
+// HELPERS
+// ============================================================================
+
+/**
+ * Calcule le stock total depuis les variantes
+ * @param {Array} stockVariants - Tableau des variantes de stock
+ * @param {number} fallbackStock - Stock par défaut si pas de variantes
+ * @returns {number} Stock total
+ */
+function calculateTotalStock(stockVariants, fallbackStock = 0) {
+  if (!stockVariants || stockVariants.length === 0) {
+    return fallbackStock;
+  }
+  return stockVariants.reduce((total, v) => total + (v.stock || 0), 0);
+}
+
 // Décode tous les formats d'encodage pour détecter les payloads cachés
 function decodeAllEncodings(str) {
   if (!str) return str;
@@ -270,12 +287,19 @@ export async function POST(request) {
       price: finalPrice,
       originalPrice: validatedData.originalPrice || validatedData.price,
       category: validatedData.category,
+      categoryId: validatedData.categoryId || "",
       subcategory: validatedData.subcategory || "",
+      gender: validatedData.gender || "unisexe",
       brand: validatedData.brand || "",
       sizes: validatedData.sizes || [],
       colors: validatedData.colors || [],
       images: validatedData.images || [],
-      stock: validatedData.stock || 0,
+      // ✅ NOUVEAU: Stock par variante (couleur + taille)
+      stockVariants: validatedData.stockVariants || [],
+      // ✅ Stock total calculé depuis les variantes
+      stock: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0),
+      quantity: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0),
+      inStock: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0) > 0,
       sku: generatedSku,
       featured: Boolean(validatedData.featured),
       discount: validatedData.discount || 0,

@@ -77,6 +77,7 @@ function ProductGrid({
             tags={productTags[product._id] || []}
             availableColors={productColors[product._id] || []}
             context="category"
+            category={product.category}
             priority={isPriority}
             onViewMore={() => onViewProduct(product._id)}
             onCardClick={() => onViewProduct(product._id)}

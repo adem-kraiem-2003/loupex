@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { Search, X, ChevronDown } from 'lucide-react';
 import SocialLinks from '../shared/SocialLinks';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -14,7 +14,12 @@ interface MobileMenuProps {
 
 export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: MobileMenuProps) {
   const [mobileQuery, setMobileQuery] = useState('');
+  const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const router = useRouter();
+
+  const toggleSubmenu = (menu: string) => {
+    setOpenSubmenu(openSubmenu === menu ? null : menu);
+  };
 
   if (!isMenuOpen) return null;
 
@@ -99,22 +104,80 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
               <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
               <span className="group-hover:translate-x-0.5 transition-transform duration-200">Accueil</span>
             </a>
-            <a 
-              href="/Vetements"
-              className="group flex items-center gap-3 text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
-              onClick={toggleMenu}
-            >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Vêtements</span>
-            </a>
-            <a 
-              href="/Chaussures"
-              className="group flex items-center gap-3 text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
-              onClick={toggleMenu}
-            >
-              <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-              <span className="group-hover:translate-x-0.5 transition-transform duration-200">Chaussures</span>
-            </a>
+            
+            {/* Vêtements avec sous-menu */}
+            <div className="rounded-xl overflow-hidden">
+              <button 
+                onClick={() => toggleSubmenu('vetements')}
+                className="group flex items-center justify-between w-full text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-2 h-2 bg-gray-900 rounded-full transition-opacity duration-200 ${openSubmenu === 'vetements' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}></div>
+                  <span className="group-hover:translate-x-0.5 transition-transform duration-200">Vêtements</span>
+                </div>
+                <ChevronDown 
+                  size={18} 
+                  className={`text-gray-500 transition-transform duration-300 ${openSubmenu === 'vetements' ? 'rotate-180' : ''}`} 
+                />
+              </button>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openSubmenu === 'vetements' ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+                <div className="pl-8 pb-2 space-y-1">
+                  <a 
+                    href="/Vetements?genre=homme"
+                    className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
+                    onClick={toggleMenu}
+                  >
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                    Homme
+                  </a>
+                  <a 
+                    href="/Vetements?genre=femme"
+                    className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
+                    onClick={toggleMenu}
+                  >
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                    Femme
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Chaussures avec sous-menu */}
+            <div className="rounded-xl overflow-hidden">
+              <button 
+                onClick={() => toggleSubmenu('chaussures')}
+                className="group flex items-center justify-between w-full text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-2 h-2 bg-gray-900 rounded-full transition-opacity duration-200 ${openSubmenu === 'chaussures' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}></div>
+                  <span className="group-hover:translate-x-0.5 transition-transform duration-200">Chaussures</span>
+                </div>
+                <ChevronDown 
+                  size={18} 
+                  className={`text-gray-500 transition-transform duration-300 ${openSubmenu === 'chaussures' ? 'rotate-180' : ''}`} 
+                />
+              </button>
+              <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openSubmenu === 'chaussures' ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+                <div className="pl-8 pb-2 space-y-1">
+                  <a 
+                    href="/Chaussures?genre=homme"
+                    className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
+                    onClick={toggleMenu}
+                  >
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                    Homme
+                  </a>
+                  <a 
+                    href="/Chaussures?genre=femme"
+                    className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
+                    onClick={toggleMenu}
+                  >
+                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
+                    Femme
+                  </a>
+                </div>
+              </div>
+            </div>
             
             {/* Divider */}
             <div className="border-t border-gray-100 my-4"></div>

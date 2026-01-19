@@ -34,6 +34,7 @@ model Product {
   price         Float
   originalPrice Float?
   category      String
+  gender        String    @default("unisexe")  // 'homme', 'femme', 'unisexe'
   brand         String?
   sizes         String[]
   colors        String[]

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import OptimizedImage from '../OptimizedImage';
-import { Package, BarChart2, Users, ShoppingBag, Settings, LogOut, Star } from 'lucide-react';
+import { Package, BarChart2, Users, ShoppingBag, Settings, LogOut, Star, Layers } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 
@@ -17,6 +17,11 @@ const menuItems = [
     name: 'Produits',
     icon: Package,
     href: '/admin/products',
+  },
+  {
+    name: 'Catégories',
+    icon: Layers,
+    href: '/admin/categories',
   },
   {
     name: 'Top Ventes',

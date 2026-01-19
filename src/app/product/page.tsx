@@ -149,11 +149,13 @@ function SingleProductContent() {
     (color: ProductColor) => {
       if (selectedColor?.hex === color.hex) {
         setSelectedColor(null);
+        setSelectedSize(''); // ✅ RÈGLE 2: Réinitialiser la taille
         return;
       }
 
       setIsColorChanging(true);
       setSelectedColor(color);
+      setSelectedSize(''); // ✅ RÈGLE 2: Réinitialiser la taille au changement de couleur
 
       if (product?.images) {
         const colorImageIndex = product.images.findIndex((img) => img.color === color.hex);
@@ -262,7 +264,21 @@ function SingleProductContent() {
   const selectedImageUrl = useMemo(() => 
     currentImages[selectedImageIndex] || product?.images[0]?.image || '', 
     [currentImages, selectedImageIndex, product?.images]);
-  const isInStock = useMemo(() => (product?.quantity ?? 0) > 0, [product?.quantity]);
+  // ✅ Calculer le stock disponible pour la variante sélectionnée
+  const selectedVariantStock = useMemo(() => {
+    if (!product?.stockVariants || product.stockVariants.length === 0) {
+      return product?.quantity ?? 0;
+    }
+    if (!selectedColor?.hex || !selectedSize) {
+      return 0;
+    }
+    const variant = product.stockVariants.find(
+      v => v.colorHex === selectedColor.hex && v.size === selectedSize
+    );
+    return variant?.stock ?? 0;
+  }, [product?.stockVariants, product?.quantity, selectedColor?.hex, selectedSize]);
+
+  const isInStock = useMemo(() => selectedVariantStock > 0, [selectedVariantStock]);
   
   // ✅ P2: Mémoriser isFavorite pour éviter appels multiples dans le render
   const isProductFavorite = useMemo(() => 

@@ -9,6 +9,35 @@ import { z } from 'zod';
 // PRODUITS
 // ============================================================================
 
+/**
+ * ✅ Schéma pour les variantes de stock (couleur + taille)
+ * Obligatoire pour une gestion précise du stock par combinaison
+ */
+export const StockVariantSchema = z.object({
+  colorHex: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Le code couleur doit être au format #RRGGBB'),
+  
+  colorName: z
+    .string()
+    .min(1, 'Le nom de la couleur est requis'),
+  
+  size: z
+    .string()
+    .min(1, 'La taille est requise'),
+  
+  stock: z
+    .number()
+    .int()
+    .min(0, 'Le stock ne peut pas être négatif'),
+  
+  sku: z
+    .string()
+    .optional(),
+});
+
+export type StockVariant = z.infer<typeof StockVariantSchema>;
+
 export const ProductCreateSchema = z.object({
   name: z
     .string()
@@ -33,9 +62,18 @@ export const ProductCreateSchema = z.object({
     .string()
     .min(1, 'La catégorie est requise'),
   
+  categoryId: z
+    .string()
+    .optional(),
+  
   subcategory: z
     .string()
     .optional(),
+  
+  gender: z
+    .enum(['homme', 'femme', 'unisexe'])
+    .optional()
+    .default('unisexe'),
   
   brand: z
     .string()
@@ -61,10 +99,17 @@ export const ProductCreateSchema = z.object({
     )
     .optional(),
   
+  // ✅ Stock global (calculé depuis stockVariants si présent)
   stock: z
     .number()
     .int()
     .min(0, 'Le stock ne peut pas être négatif'),
+  
+  // ✅ NOUVEAU: Variantes de stock par combinaison couleur/taille
+  stockVariants: z
+    .array(StockVariantSchema)
+    .optional()
+    .default([]),
   
   sku: z
     .string()
@@ -89,6 +134,18 @@ export const ProductCreateSchema = z.object({
     .default([]),
   
   unavailableSizes: z
+    .array(z.string())
+    .optional()
+    .default([]),
+  
+  // Produits similaires
+  similarProducts: z
+    .array(z.string())
+    .optional()
+    .default([]),
+
+  // Tags
+  tags: z
     .array(z.string())
     .optional()
     .default([]),
@@ -153,8 +210,10 @@ export const OrderItemSchema = z.object({
   title: z.string().min(1, 'Le titre du produit est requis'),
   price: z.number().positive('Le prix doit être positif'),
   quantity: z.number().int().positive('La quantité doit être positive'),
-  size: z.string().optional(),
-  color: z.string().optional(),
+  // ✅ Taille et couleur obligatoires pour le stock par variante
+  size: z.string().min(1, 'La taille est requise'),
+  color: z.string().min(1, 'La couleur est requise'),
+  colorHex: z.string().optional(), // Code hex de la couleur
   imageUrl: z.string().optional(),
 });
 

@@ -22,6 +22,7 @@ interface ProductCardProps {
   stockStatus: 'in-stock' | 'out-of-stock';
   tags?: string[];
   availableColors?: string[];
+  category?: string;
   availableSizes?: string[];
   context?: 'home' | 'category' | 'product';
   selectedSize?: string;
@@ -42,6 +43,7 @@ function ProductCard({
   stockStatus,
   tags = [],
   availableColors = [],
+  category, 
   context = 'category',
   selectedSize,
   selectedColor,
@@ -111,11 +113,18 @@ function ProductCard({
         stockStatus={stockStatus}
         priority={priority}
       />
+       
 
       {/* Contenu */}
       <div className="p-6 flex flex-col flex-1">
         <ProductCardTitle title={title} />
-        
+        {category && (
+          <div className="mb-4 flex justify-center w-full">
+            <span className="px-3 py-1 text-[10px] uppercase tracking-widest font-medium text-gray-500 bg-gray-50 border border-gray-100 rounded-full transition-colors hover:bg-gray-100 hover:text-gray-800">
+              {category}
+            </span>
+          </div>
+        )}
         <ProductCardPrice
           price={price}
           originalPrice={originalPrice}

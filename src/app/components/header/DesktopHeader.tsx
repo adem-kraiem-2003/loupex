@@ -48,25 +48,88 @@ function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier }: DesktopHead
       {/* Navigation et icônes groupées à droite */}
       <div className="flex items-center space-x-8">
         {/* Navigation */}
-        <nav className="flex items-center space-x-6">
+        <nav className="flex items-center space-x-2">
+          {/* Accueil */}
           <Link 
             href="/home"
             className="text-gray-700 hover:text-gray-900 font-medium transition-all duration-200 px-3 py-2 rounded-lg hover:bg-gray-50 hover:scale-105"
           >
             Accueil
           </Link>
-          <Link 
-            href="/Vetements"
-            className="text-gray-700 hover:text-gray-900 font-medium transition-all duration-200 px-3 py-2 rounded-lg hover:bg-gray-50 hover:scale-105"
-          >
-            Vetements 
-          </Link>
-          <Link 
-            href="/Chaussures"
-            className="text-gray-700 hover:text-gray-900 font-medium transition-all duration-200 px-3 py-2 rounded-lg hover:bg-gray-50 hover:scale-105"
-          >
-            Chaussures
-          </Link>
+
+          {/* Vêtements avec dropdown */}
+          <div className="relative group">
+            <Link 
+              href="/Vetements"
+              className="flex items-center gap-1 text-gray-700 hover:text-gray-900 font-medium transition-all duration-200 px-3 py-2 rounded-lg hover:bg-gray-50 hover:scale-105"
+            >
+              Vêtements
+              <svg 
+                className="w-4 h-4 transition-transform duration-300 group-hover:rotate-180" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </Link>
+            {/* Dropdown menu */}
+            <ul className="absolute left-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-100 opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-in-out z-50">
+              <li>
+                <Link 
+                  href="/Vetements?genre=homme"
+                  className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:pl-6 transition-all duration-200 first:rounded-t-lg"
+                >
+                  Homme
+                </Link>
+              </li>
+              <li className="border-t border-gray-100">
+                <Link 
+                  href="/Vetements?genre=femme"
+                  className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:pl-6 transition-all duration-200 last:rounded-b-lg"
+                >
+                  Femme
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Chaussures avec dropdown */}
+          <div className="relative group">
+            <Link 
+              href="/Chaussures"
+              className="flex items-center gap-1 text-gray-700 hover:text-gray-900 font-medium transition-all duration-200 px-3 py-2 rounded-lg hover:bg-gray-50 hover:scale-105"
+            >
+              Chaussures
+              <svg 
+                className="w-4 h-4 transition-transform duration-300 group-hover:rotate-180" 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </Link>
+            {/* Dropdown menu */}
+            <ul className="absolute left-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-100 opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-in-out z-50">
+              <li>
+                <Link 
+                  href="/Chaussures?genre=homme"
+                  className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:pl-6 transition-all duration-200 first:rounded-t-lg"
+                >
+                  Homme
+                </Link>
+              </li>
+              <li className="border-t border-gray-100">
+                <Link 
+                  href="/Chaussures?genre=femme"
+                  className="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 hover:pl-6 transition-all duration-200 last:rounded-b-lg"
+                >
+                  Femme
+                </Link>
+              </li>
+            </ul>
+          </div>
         </nav>
 
         {/* Icônes et recherche */}
