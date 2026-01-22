@@ -114,18 +114,28 @@ export async function PUT(request, { params }) {
       updateData.price = currentDiscount > 0 ? currentPrice * (1 - currentDiscount / 100) : currentPrice;
     }
 
-    // ✅ NOUVEAU: Recalculer le stock total si stockVariants est modifié
-    if (updateData.stockVariants !== undefined) {
+    // ✅ LOGIQUE DE STOCK CORRIGÉE:
+    // - Si stockVariants a des éléments → calculer depuis les variantes
+    // - Sinon → utiliser quantity/stock envoyé ou existant
+    const hasStockVariants = Array.isArray(updateData.stockVariants) && updateData.stockVariants.length > 0;
+    
+    if (hasStockVariants) {
+      // Calculer depuis les variantes
       const totalStock = calculateTotalStock(updateData.stockVariants);
       updateData.stock = totalStock;
       updateData.quantity = totalStock;
-      // ✅ NE PAS forcer inStock - respecter le choix de l'utilisateur
-      // L'utilisateur peut vouloir marquer un produit comme disponible avant d'ajouter du stock
-      if (updateData.inStock === undefined) {
-        // Seulement si l'utilisateur n'a pas explicitement défini inStock
-        updateData.inStock = totalStock > 0;
-      }
+      console.log(`📦 [API PUT] Stock calculé depuis ${updateData.stockVariants.length} variantes: ${totalStock}`);
+    } else if (updateData.quantity !== undefined || updateData.stock !== undefined) {
+      // Utiliser la quantité manuelle envoyée
+      const qty = parseInt(updateData.quantity ?? updateData.stock) || 0;
+      updateData.stock = qty;
+      updateData.quantity = qty;
+      console.log(`📦 [API PUT] Stock manuel: ${qty}`);
     }
+    // Sinon: ne pas toucher au stock existant
+    
+    // ✅ inStock doit toujours être explicitement défini par le client
+    // Ne jamais calculer automatiquement côté serveur
 
     const result = await db.collection("products").updateOne(
       { _id: new ObjectId(id) },

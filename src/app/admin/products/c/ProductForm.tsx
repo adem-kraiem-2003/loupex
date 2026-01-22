@@ -140,14 +140,20 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
 
       const sortedSizes = sortSizes(selectedSizes, formData.category);
 
-      // ✅ CALCULER le stock total depuis les variantes
-      const totalStock = stockVariants.length > 0
+      // ✅ LOGIQUE DE STOCK:
+      // - Si des variantes existent → calculer depuis les variantes
+      // - Sinon → utiliser la quantité manuelle
+      const hasVariants = stockVariants.length > 0;
+      const totalStock = hasVariants
         ? stockVariants.reduce((sum, v) => sum + v.stock, 0)
         : parseInt(formData.quantity) || 0;
 
-      // ✅ PRÉSERVER le choix de l'utilisateur pour inStock
-      // Ne pas forcer à false si stock = 0, l'utilisateur peut vouloir pré-créer un produit
-      const userInStockChoice = formData.inStock;
+      console.log('📦 [ProductForm] Calcul stock:', {
+        hasVariants,
+        variantsCount: stockVariants.length,
+        formQuantity: formData.quantity,
+        totalStock
+      });
 
       const productData = {
         name: formData.name.trim(),
@@ -156,8 +162,8 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
         category: formData.category,
         brand: formData.brand.trim(),
         stock: totalStock,
-        quantity: totalStock, // Pour compatibilité
-        inStock: userInStockChoice, // ✅ Respecter le choix de l'utilisateur
+        quantity: totalStock,
+        inStock: formData.inStock, // ✅ Respecter le choix explicite de l'utilisateur
         discount: parseFloat(formData.discount) || 0,
         featured: formData.featured,
         sizes: sortedSizes,
@@ -209,12 +215,32 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
     onClose();
   };
 
+  // Calculer le stock total pour l'affichage
+  const currentTotalStock = React.useMemo(() => {
+    if (stockVariants.length > 0) {
+      return stockVariants.reduce((sum, v) => sum + v.stock, 0);
+    }
+    return parseInt(formData.quantity) || 0;
+  }, [stockVariants, formData.quantity]);
+
+  const stockSource = stockVariants.length > 0 ? 'variantes' : 'manuel';
+
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold text-gray-900">
-          {editingProduct ? `Modifier "${editingProduct.name}"` : 'Nouveau Produit'}
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-xl font-semibold text-gray-900">
+            {editingProduct ? `Modifier "${editingProduct.name}"` : 'Nouveau Produit'}
+          </h2>
+          {/* Indicateur de stock total */}
+          <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+            currentTotalStock > 0 
+              ? 'bg-green-100 text-green-800' 
+              : 'bg-gray-100 text-gray-600'
+          }`} title={`Stock calculé depuis ${stockSource === 'variantes' ? 'les variantes' : 'le champ quantité'}`}>
+            📦 {currentTotalStock} unités ({stockSource})
+          </div>
+        </div>
         {editingProduct && (
           <span className="bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-sm">
             Mode Édition

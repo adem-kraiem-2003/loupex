@@ -83,14 +83,8 @@ export function useProductForm() {
 
   const handleUpdateStockVariants = useCallback((variants: StockVariant[]) => {
     setStockVariants(variants);
-    
-    // Mettre à jour automatiquement la quantité totale et le statut en stock
-    const totalStock = calculateTotalStock(variants);
-    setFormData(prev => ({
-      ...prev,
-      quantity: totalStock.toString(),
-      inStock: totalStock > 0
-    }));
+    // Ne pas modifier formData.quantity automatiquement
+    // La quantité finale sera calculée à la soumission selon si des variantes existent
   }, []);
 
   const resetForm = useCallback(() => {
