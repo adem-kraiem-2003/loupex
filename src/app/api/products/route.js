@@ -281,6 +281,15 @@ export async function POST(request) {
       ? validatedData.price * (1 - validatedData.discount / 100) 
       : validatedData.price;
 
+    // ✅ Calculer le stock total depuis les variantes
+    const totalStock = calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0);
+    
+    // ✅ Respecter le choix de l'utilisateur pour inStock
+    // Ne pas forcer automatiquement basé sur le stock
+    const userInStockChoice = validatedData.inStock !== undefined 
+      ? Boolean(validatedData.inStock) 
+      : totalStock > 0; // Fallback seulement si non spécifié
+
     const newProduct = {
       name: validatedData.name,
       description: validatedData.description || "",
@@ -297,9 +306,9 @@ export async function POST(request) {
       // ✅ NOUVEAU: Stock par variante (couleur + taille)
       stockVariants: validatedData.stockVariants || [],
       // ✅ Stock total calculé depuis les variantes
-      stock: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0),
-      quantity: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0),
-      inStock: calculateTotalStock(validatedData.stockVariants || [], validatedData.stock || 0) > 0,
+      stock: totalStock,
+      quantity: totalStock,
+      inStock: userInStockChoice, // ✅ Respecte le choix utilisateur
       sku: generatedSku,
       featured: Boolean(validatedData.featured),
       discount: validatedData.discount || 0,

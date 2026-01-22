@@ -121,18 +121,22 @@ export function useProductForm() {
   }) => {
     console.log('📋 [useProductForm] Chargement produit:', product);
     
-    // ✅ Calculer la quantité correctement
-    let quantity = 0;
+    // ✅ PRÉSERVER les valeurs existantes du produit
+    // Calculer la quantité depuis les variantes de stock SI elles existent
+    let quantity = product.quantity ?? product.stock ?? 0;
+    
     if (product.stockVariants && product.stockVariants.length > 0) {
-      // Priorité aux variantes de stock
-      quantity = calculateTotalStock(product.stockVariants);
-    } else {
-      // Sinon utiliser quantity ou stock
-      quantity = product.quantity ?? product.stock ?? 0;
+      // Si des variantes existent, calculer le total
+      const calculatedStock = calculateTotalStock(product.stockVariants);
+      // Utiliser le calcul seulement s'il est cohérent
+      if (calculatedStock > 0 || product.stockVariants.some(v => v.stock > 0)) {
+        quantity = calculatedStock;
+      }
     }
     
-    // ✅ Déterminer le statut inStock basé sur le stock réel
-    const actuallyInStock = quantity > 0;
+    // ✅ PRÉSERVER le statut inStock du produit
+    // Ne pas écraser automatiquement - laisser l'utilisateur décider
+    const preservedInStock = product.inStock;
     
     setFormData({
       name: product.name,
@@ -141,7 +145,7 @@ export function useProductForm() {
       category: product.category,
       brand: product.brand || '',
       quantity: quantity.toString(),
-      inStock: actuallyInStock, // ✅ Basé sur le stock réel
+      inStock: preservedInStock, // ✅ Préservé du produit original
       discount: product.discount?.toString() || '0',
       featured: product.featured || false
     });
@@ -166,12 +170,13 @@ export function useProductForm() {
     // ✅ Charger les produits similaires
     setSimilarProducts(product.similarProducts || []);
     
-    console.log('✅ [useProductForm] Produit chargé:', {
+    console.log('✅ [useProductForm] Produit chargé - VALEURS PRÉSERVÉES:', {
       quantity,
-      actuallyInStock,
+      inStock: preservedInStock,
       stockVariants: product.stockVariants?.length || 0,
       sizes: product.sizes?.length || 0,
-      colors: restoredColors.length
+      colors: restoredColors.length,
+      price: product.originalPrice || product.price
     });
   }, []);
 

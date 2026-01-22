@@ -119,7 +119,12 @@ export async function PUT(request, { params }) {
       const totalStock = calculateTotalStock(updateData.stockVariants);
       updateData.stock = totalStock;
       updateData.quantity = totalStock;
-      updateData.inStock = totalStock > 0;
+      // ✅ NE PAS forcer inStock - respecter le choix de l'utilisateur
+      // L'utilisateur peut vouloir marquer un produit comme disponible avant d'ajouter du stock
+      if (updateData.inStock === undefined) {
+        // Seulement si l'utilisateur n'a pas explicitement défini inStock
+        updateData.inStock = totalStock > 0;
+      }
     }
 
     const result = await db.collection("products").updateOne(

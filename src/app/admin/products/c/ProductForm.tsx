@@ -145,8 +145,9 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
         ? stockVariants.reduce((sum, v) => sum + v.stock, 0)
         : parseInt(formData.quantity) || 0;
 
-      // ✅ DÉTERMINER automatiquement inStock basé sur le stock
-      const actuallyInStock = totalStock > 0;
+      // ✅ PRÉSERVER le choix de l'utilisateur pour inStock
+      // Ne pas forcer à false si stock = 0, l'utilisateur peut vouloir pré-créer un produit
+      const userInStockChoice = formData.inStock;
 
       const productData = {
         name: formData.name.trim(),
@@ -156,7 +157,7 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
         brand: formData.brand.trim(),
         stock: totalStock,
         quantity: totalStock, // Pour compatibilité
-        inStock: actuallyInStock, // ✅ Basé sur le stock réel
+        inStock: userInStockChoice, // ✅ Respecter le choix de l'utilisateur
         discount: parseFloat(formData.discount) || 0,
         featured: formData.featured,
         sizes: sortedSizes,
