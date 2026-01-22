@@ -51,7 +51,6 @@ interface Product {
 
 interface Filters {
   sortBy: string;
-  gender: 'all' | 'homme' | 'femme';
 }
 
 interface CategoryPageProps {
@@ -59,12 +58,16 @@ interface CategoryPageProps {
   title: string;
   categoryFilters: string[];
   maxPrice: number;
-  targetedSex?: 'homme' | 'femme' | 'unisexe';
   
-  // Options d'affichage des filtres (gardées pour compatibilité mais non utilisées)
+  // Options d'affichage des filtres
   showSizes?: boolean;
   showColors?: boolean;
   showBrands?: boolean;
+  showGenderFilter?: boolean;
+  
+  // Gestion externe du genre (synchronisation URL)
+  externalGender?: 'all' | 'homme' | 'femme';
+  onExternalGenderChange?: (gender: 'all' | 'homme' | 'femme') => void;
   
   // Bouton de retour optionnel
   backButton?: {
@@ -80,24 +83,40 @@ interface CategoryPageProps {
 export default function CategoryPage({
   categoryFilters,
   backButton,
+  showGenderFilter = false,
+  externalGender,
+  onExternalGenderChange,
   emptyMessage = "Aucun produit ne correspond à vos critères de recherche."
 }: CategoryPageProps) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest', gender: 'all' });
+  const [filters, setFilters] = useState<Filters>({ sortBy: 'newest' });
+  
+  // Si externalGender est fourni, on l'utilise, sinon on utilise un state interne
+  const [internalGender, setInternalGender] = useState<'all' | 'homme' | 'femme'>('all');
+  const genderFilter = externalGender ?? internalGender;
+  
   const [displayCount, setDisplayCount] = useState(8); // Pagination - réduit pour LCP rapide
 
-  // Fonction de tri et filtrage combinés
-  const applyFilters = useCallback((list: Product[], sortBy: string, gender: 'all' | 'homme' | 'femme') => {
+  // Fonction de filtrage par genre ET tri
+  const applyFiltersAndSort = useCallback((list: Product[], sortBy: string, gender: 'all' | 'homme' | 'femme') => {
     let filtered = [...list];
     
     // Appliquer le filtre genre si différent de 'all'
     if (gender !== 'all') {
       filtered = filtered.filter((p: Product) => {
-        const productGender = p.gender?.toLowerCase() || 'unisexe';
-        return productGender === gender || productGender === 'unisexe';
+        const categoryLower = p.category?.toLowerCase() || '';
+        const productGender = p.gender?.toLowerCase() || '';
+        
+        // Vérifier si la catégorie contient le genre (ex: "Chaussures Homme" contient "homme")
+        const categoryMatchesGender = categoryLower.includes(gender);
+        
+        // Ou vérifier si le champ gender du produit correspond
+        const genderFieldMatches = productGender === gender || productGender === 'unisexe';
+        
+        return categoryMatchesGender || genderFieldMatches;
       });
     }
     
@@ -110,6 +129,7 @@ export default function CategoryPage({
       case 'name':
         return filtered.sort((a, b) => a.name.localeCompare(b.name));
       default:
+        // 'newest' - tri par défaut (déjà trié par l'API)
         return filtered;
     }
   }, []);
@@ -171,7 +191,7 @@ export default function CategoryPage({
           }
 
           setProducts(filtered);
-          setFilteredProducts(applyFilters(filtered, filters.sortBy, filters.gender));
+          setFilteredProducts(applyFiltersAndSort(filtered, filters.sortBy, genderFilter));
           setDisplayCount(12);
         } else {
           console.error('❌ [CategoryPage] Invalid response format:', json);
@@ -184,24 +204,39 @@ export default function CategoryPage({
     };
 
     fetchProducts();
-  }, [categoryFilters, filters.sortBy, filters.gender, applyFilters]);
+  }, [categoryFilters, filters.sortBy, genderFilter, applyFiltersAndSort]);
 
-  // Update filter avec réduction des re-renders
-  const updateFilter = useCallback((type: keyof Filters, value: string) => {
-    setFilters(prev => {
-      const next = { ...prev, [type]: value };
-      setFilteredProducts(applyFilters(products, next.sortBy, next.gender));
-      setDisplayCount(12);
-      return next;
-    });
-  }, [products, applyFilters]);
-
-  // Clear filters
-  const clearFilters = useCallback(() => {
-    setFilters({ sortBy: 'newest', gender: 'all' });
-    setFilteredProducts(applyFilters(products, 'newest', 'all'));
+  // Update sort avec réduction des re-renders
+  const updateSort = useCallback((sortBy: string) => {
+    setFilters({ sortBy });
+    setFilteredProducts(applyFiltersAndSort(products, sortBy, genderFilter));
     setDisplayCount(12);
-  }, [products, applyFilters]);
+  }, [products, genderFilter, applyFiltersAndSort]);
+
+  // Update gender filter - utilise le callback externe si fourni
+  const handleGenderChange = useCallback((newGender: 'all' | 'homme' | 'femme') => {
+    if (onExternalGenderChange) {
+      // Mode synchronisé avec l'URL (callback externe)
+      onExternalGenderChange(newGender);
+    } else {
+      // Mode interne (state local)
+      setInternalGender(newGender);
+    }
+    setFilteredProducts(applyFiltersAndSort(products, filters.sortBy, newGender));
+    setDisplayCount(12);
+  }, [products, filters.sortBy, applyFiltersAndSort, onExternalGenderChange]);
+
+  // Clear filters (reset au tri par défaut)
+  const clearFilters = useCallback(() => {
+    setFilters({ sortBy: 'newest' });
+    if (onExternalGenderChange) {
+      onExternalGenderChange('all');
+    } else {
+      setInternalGender('all');
+    }
+    setFilteredProducts(applyFiltersAndSort(products, 'newest', 'all'));
+    setDisplayCount(12);
+  }, [products, applyFiltersAndSort, onExternalGenderChange]);
 
   // Afficher seulement les produits demandés (pagination)
   const displayedProducts = useMemo(() => {
@@ -227,9 +262,10 @@ export default function CategoryPage({
       {/* Header de la page */}
       <CategoryHeader 
         sortBy={filters.sortBy} 
-        onSortChange={(value) => updateFilter('sortBy', value)}
-        genderFilter={filters.gender}
-        onGenderChange={(value) => updateFilter('gender', value)}
+        onSortChange={updateSort}
+        genderFilter={genderFilter}
+        onGenderChange={handleGenderChange}
+        showGenderFilter={showGenderFilter}
         backButton={backButton}
       />
 

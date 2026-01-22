@@ -18,7 +18,7 @@ interface HeroSectionProps {
 // Configuration des sections en constante pour éviter les re-créations
 const SECTIONS_CONFIG = [
   {
-    name: 'Vetements',
+    name: 'Vêtements',
     image: '/baner-right-image-01.jpg',
     path: '/Vetements'
   },

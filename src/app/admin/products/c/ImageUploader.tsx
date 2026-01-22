@@ -93,30 +93,38 @@ export const ImageUploader = React.memo(({
         )}
       </div>
 
+      {/* Mode association couleur-image - toujours visible si des couleurs sont sélectionnées */}
+      {selectedColorsCount > 0 && (
+        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <label className="flex items-center space-x-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={useColorAssociation}
+              onChange={(e) => onToggleColorAssociation(e.target.checked)}
+              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            />
+            <span className="text-sm font-medium text-gray-700">Mode association couleur-image</span>
+          </label>
+          <p className="text-xs text-gray-600 mt-1 ml-6">
+            {useColorAssociation 
+              ? `Activé: Chaque image sera associée à une couleur dans l'ordre (${selectedColorsCount} couleur${selectedColorsCount > 1 ? 's' : ''} sélectionnée${selectedColorsCount > 1 ? 's' : ''})`
+              : `Désactivé: Toutes les images seront associées à la première couleur`
+            }
+          </p>
+          {useColorAssociation && images.length > 0 && images.length !== selectedColorsCount && (
+            <div className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded mt-2">
+              ⚠️ Attention: {images.length} image(s) uploadée(s) ≠ {selectedColorsCount} couleur(s) sélectionnée(s)
+            </div>
+          )}
+        </div>
+      )}
+
       {images.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium text-gray-700">
               Images uploadées ({images.length})
             </h4>
-
-            <div className="flex items-center space-x-3">
-              <label className="flex items-center space-x-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={useColorAssociation}
-                  onChange={(e) => onToggleColorAssociation(e.target.checked)}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <span className="text-xs text-gray-600">Mode association couleur-image</span>
-              </label>
-
-              {useColorAssociation && images.length !== selectedColorsCount && (
-                <div className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded">
-                  ⚠️ {images.length} image(s) ≠ {selectedColorsCount} couleur(s)
-                </div>
-              )}
-            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

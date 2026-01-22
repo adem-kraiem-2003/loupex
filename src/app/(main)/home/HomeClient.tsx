@@ -5,29 +5,35 @@ import AnimatedPage from "../../components/AnimatedPage";
 import HeroSection from "../../components/herosection";
 import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
-
-interface Product {
-  _id: string;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  createdAt?: string;
-  images: { color: string; image: string }[];
-  quantity?: number;
-  colors?: string[];
-}
-
-interface HomeClientProps {
-  nouveautes: Product[];
-  promotions: Product[];
-  vrVente: Product[];
-}
+import { useHomeData } from "../../hooks/useHomeData";
 
 /**
  * Client Component pour la page d'accueil
- * Reçoit les données pré-chargées du Server Component
+ * Utilise le hook useHomeData pour récupérer les données depuis les APIs
  */
-export default function HomeClient({ nouveautes, promotions, vrVente }: HomeClientProps) {
+export default function HomeClient() {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+
+  if (isLoading) {
+    return <HomeLoading />;
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-black text-white rounded hover:bg-gray-800"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <AnimatedPage>
       <main>

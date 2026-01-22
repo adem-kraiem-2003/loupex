@@ -21,7 +21,7 @@ const menuItems = [
   {
     name: 'Catégories',
     icon: Layers,
-    href: '/admin/categories',
+    href: '/admin/categories-v2',
   },
   {
     name: 'Top Ventes',

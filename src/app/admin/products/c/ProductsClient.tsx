@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminHeader } from './AdminHeader';
 import { ProductForm } from './ProductForm';
 import { ProductList } from './ProductList';
@@ -12,10 +12,42 @@ interface ProductsClientProps {
   categories: Category[];
 }
 
-export function ProductsClient({ initialProducts, categories }: ProductsClientProps) {
+export function ProductsClient({ initialProducts, categories: initialCategories }: ProductsClientProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // Charger les données au montage
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [productsData, categoriesData] = await Promise.all([
+          apiGet<{ success?: boolean; data?: Product[] } | Product[]>(API_ROUTES.PRODUCTS.LIST()),
+          fetch('/api/categories').then(res => res.json())
+        ]);
+
+        // Gérer les produits
+        if (Array.isArray(productsData)) {
+          setProducts(productsData);
+        } else if (productsData && 'data' in productsData && productsData.success) {
+          setProducts(productsData.data || []);
+        }
+
+        // Gérer les catégories
+        if (categoriesData.success && categoriesData.data) {
+          setCategories(categoriesData.data);
+        }
+      } catch (error) {
+        console.error('Erreur lors du chargement des données:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadData();
+  }, []);
 
   const handleAddProduct = () => {
     setEditingProduct(null);
@@ -68,6 +100,17 @@ export function ProductsClient({ initialProducts, categories }: ProductsClientPr
       console.error(error);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
+          <p className="text-gray-600">Chargement des produits...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6">

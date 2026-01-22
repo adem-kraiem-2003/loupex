@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo, Suspense } from 'react';
+import { useState, useCallback, useMemo, useEffect, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { OrderFilters, OrdersTable } from './index';
 import type { Order, OrderStatus, StatusFilter } from '../types';
@@ -24,14 +24,35 @@ interface OrdersClientProps {
 
 /**
  * Client Component pour les interactions avec les commandes
- * Reçoit les données initiales du Server Component
+ * Charge les données depuis l'API au montage
  */
 export default function OrdersClient({ initialOrders }: OrdersClientProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
+  // Charger les commandes au montage
+  useEffect(() => {
+    async function loadOrders() {
+      try {
+        const response = await fetch('/api/orders');
+        const data = await response.json();
+        
+        if (data.success && data.data) {
+          setOrders(data.data);
+        }
+      } catch (error) {
+        console.error('Erreur lors du chargement des commandes:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadOrders();
+  }, []);
 
   // Filtrage mémorisé
   const filteredOrders = useMemo(() => {
@@ -97,6 +118,17 @@ export default function OrdersClient({ initialOrders }: OrdersClientProps) {
   const handleCloseModal = useCallback(() => {
     setSelectedOrder(null);
   }, []);
+
+  if (loading) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
+          <p className="text-gray-600">Chargement des commandes...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6">

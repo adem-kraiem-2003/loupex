@@ -1,28 +1,21 @@
 'use client';
 
-import { Suspense } from 'react';
-import dynamic from 'next/dynamic';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import CategorySkeleton from '../components/CategorySkeleton';
 
-// Code-splitting: charger le composant lourd de manière lazy
-const CategoryPage = dynamic(() => import('../components/CategoryPage/CategoryPage'), {
-  loading: () => <CategorySkeleton />,
-  ssr: true
-});
-
+/**
+ * Page Collection - Redirection vers le catalogue générique
+ * 
+ * Cette page redirige vers /catalogue (toute la collection)
+ * Permet de conserver l'URL /collection pour la compatibilité
+ */
 export default function CollectionPage() {
-  return (
-    <Suspense fallback={<CategorySkeleton />}>
-      <CategoryPage
-        title="Toute la Collection"
-        categoryFilters={[]}
-        maxPrice={10000}
-        showSizes={true}
-        showColors={true}
-        showBrands={true}
-        sizeLabel="Tailles"
-        emptyMessage="Aucun produit n'est disponible dans la collection."
-      />
-    </Suspense>
-  );
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/catalogue');
+  }, [router]);
+
+  return <CategorySkeleton />;
 }
