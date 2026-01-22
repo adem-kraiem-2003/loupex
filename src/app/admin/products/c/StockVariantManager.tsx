@@ -43,23 +43,6 @@ export function StockVariantManager({
 }: StockVariantManagerProps) {
   const [expandedColors, setExpandedColors] = useState<Set<string>>(new Set());
 
-  // Générer toutes les combinaisons possibles
-  const allCombinations = useMemo(() => {
-    const combinations: { colorHex: string; colorName: string; size: string }[] = [];
-    
-    selectedColors.forEach(color => {
-      selectedSizes.forEach(size => {
-        combinations.push({
-          colorHex: color.hex,
-          colorName: color.name,
-          size
-        });
-      });
-    });
-    
-    return combinations;
-  }, [selectedColors, selectedSizes]);
-
   // Obtenir le stock pour une combinaison
   const getStock = useCallback((colorHex: string, size: string): number => {
     const variant = stockVariants.find(

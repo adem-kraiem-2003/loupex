@@ -1,5 +1,4 @@
 import { ProductsClient } from './c/ProductsClient';
-import type { Product } from './u/types';
 
 // Client-side rendering pour éviter les timeouts MongoDB
 export const dynamic = 'force-dynamic';

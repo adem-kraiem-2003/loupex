@@ -3,8 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import { LogOut, AlertCircle, Shield } from 'lucide-react';
-import AdminSidebar from '../components/admin/sidebar';
-import AdminMobileHeader from '../components/admin/AdminMobileHeader';
+import dynamic from 'next/dynamic';
+
+// ============================================================================
+// IMPORTS DYNAMIQUES POUR OPTIMISATION
+// ============================================================================
+
+// Sidebar chargé uniquement sur desktop (hidden md:flex)
+const AdminSidebar = dynamic(() => import('../components/admin/sidebar'), {
+  loading: () => <div className="w-64 bg-white border-r border-gray-200 animate-pulse" />,
+  ssr: false // Pas besoin de SSR pour le sidebar admin
+});
+
+// Mobile Header chargé uniquement sur mobile (md:hidden)
+const AdminMobileHeader = dynamic(() => import('../components/admin/AdminMobileHeader'), {
+  loading: () => (
+    <div className="md:hidden bg-white border-b border-gray-200 h-16 animate-pulse" />
+  ),
+  ssr: false // Pas besoin de SSR pour le header mobile admin
+});
 
 const SESSION_DURATION = 15 * 60; // 15 minutes
 
@@ -25,7 +42,7 @@ export default function AdminLayout({
   useEffect(() => {
     if (status === 'loading') return;
     
-    const tokenExp = (session?.user as any)?.tokenExp;
+    const tokenExp = (session?.user as { tokenExp?: number })?.tokenExp;
     if (tokenExp) {
       const remaining = tokenExp - Math.floor(Date.now() / 1000);
       if (remaining > 0) setTimeLeft(remaining);

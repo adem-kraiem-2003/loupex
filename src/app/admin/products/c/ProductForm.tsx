@@ -71,6 +71,34 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
       return;
     }
 
+    // ✅ VALIDATION ROBUSTE
+    if (!formData.name.trim()) {
+      alert('Le nom du produit est requis');
+      return;
+    }
+
+    if (!formData.category) {
+      alert('Veuillez sélectionner une catégorie');
+      return;
+    }
+
+    if (parseFloat(formData.price) <= 0) {
+      alert('Le prix doit être supérieur à 0');
+      return;
+    }
+
+    if (selectedSizes.length === 0) {
+      if (!confirm('Aucune taille sélectionnée. Continuer ?')) {
+        return;
+      }
+    }
+
+    if (selectedColors.length === 0) {
+      if (!confirm('Aucune couleur sélectionnée. Continuer ?')) {
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
@@ -100,26 +128,51 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
             });
           });
         }
+      } else if (editingProduct && editingProduct.images.length > 0) {
+        // ✅ PRÉSERVER les images existantes si aucune nouvelle image
+        editingProduct.images.forEach((img) => {
+          imageColorPairs.push({
+            color: img.color,
+            image: img.image
+          });
+        });
       }
 
       const sortedSizes = sortSizes(selectedSizes, formData.category);
 
+      // ✅ CALCULER le stock total depuis les variantes
+      const totalStock = stockVariants.length > 0
+        ? stockVariants.reduce((sum, v) => sum + v.stock, 0)
+        : parseInt(formData.quantity) || 0;
+
+      // ✅ DÉTERMINER automatiquement inStock basé sur le stock
+      const actuallyInStock = totalStock > 0;
+
       const productData = {
-        ...formData,
+        name: formData.name.trim(),
+        description: formData.description.trim(),
         price: parseFloat(formData.price),
-        stock: parseInt(formData.quantity),
-        discount: parseFloat(formData.discount),
+        category: formData.category,
+        brand: formData.brand.trim(),
+        stock: totalStock,
+        quantity: totalStock, // Pour compatibilité
+        inStock: actuallyInStock, // ✅ Basé sur le stock réel
+        discount: parseFloat(formData.discount) || 0,
+        featured: formData.featured,
         sizes: sortedSizes,
         colors: selectedColors.map(c => `${c.name}:${c.hex}`),
         images: imageColorPairs,
-        // ✅ NOUVEAU: Stock par variante (couleur × taille)
         stockVariants: stockVariants,
-        // ✅ Ajouter les couleurs/tailles non disponibles
         unavailableColors: [],
         unavailableSizes: [],
-        // ✅ Ajouter les produits similaires
         similarProducts: similarProducts
       };
+
+      console.log('📤 [ProductForm] Envoi des données:', {
+        ...productData,
+        isEditing: !!editingProduct,
+        productId: editingProduct?._id
+      });
 
       const url = editingProduct ? `/api/products/${editingProduct._id}` : '/api/products';
       const method = editingProduct ? 'PUT' : 'POST';
@@ -131,18 +184,22 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
       });
 
       const data = await response.json();
+      
       if (data.success) {
+        console.log('✅ [ProductForm] Succès:', data);
         alert(editingProduct ? 'Produit modifié avec succès !' : 'Produit ajouté avec succès !');
         onSave();
       } else {
-        alert('Erreur: ' + data.error);
+        console.error('❌ [ProductForm] Erreur API:', data);
+        alert('Erreur: ' + (data.error || 'Erreur inconnue'));
+        setLoading(false); // ✅ Rester sur le formulaire en cas d'erreur
       }
     } catch (error) {
+      console.error('❌ [ProductForm] Exception:', error);
       alert(`Erreur lors de ${editingProduct ? 'la modification' : 'l\'ajout'} du produit`);
-      console.error(error);
-    } finally {
-      setLoading(false);
+      setLoading(false); // ✅ Rester sur le formulaire en cas d'erreur
     }
+    // ✅ NE PAS setLoading(false) ici car on ferme le formulaire
   };
 
   const handleCancel = () => {
@@ -268,9 +325,9 @@ export function ProductForm({ categories, editingProduct, allProducts, onClose, 
 
             <div className="text-xs text-gray-500 mt-2 pl-1">
               {formData.inStock ? (
-                <span className="text-green-600">✓ Le produit sera visible et disponible à l'achat</span>
+                <span className="text-green-600">✓ Le produit sera visible et disponible à l&apos;achat</span>
               ) : (
-                <span className="text-orange-600">⚠ Le produit sera marqué comme "Hors stock"</span>
+                <span className="text-orange-600">⚠ Le produit sera marqué comme &quot;Hors stock&quot;</span>
               )}
             </div>
           </div>

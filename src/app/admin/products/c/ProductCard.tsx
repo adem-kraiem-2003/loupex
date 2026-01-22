@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { Product } from '../u/types';
 import Image from 'next/image';
-import { Edit2, Trash2, Eye } from 'lucide-react';
+import { Edit2, Trash2 } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;

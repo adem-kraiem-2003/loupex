@@ -110,13 +110,24 @@ export default function CategoryPage({
         const categoryLower = p.category?.toLowerCase() || '';
         const productGender = p.gender?.toLowerCase() || '';
         
-        // Vérifier si la catégorie contient le genre (ex: "Chaussures Homme" contient "homme")
-        const categoryMatchesGender = categoryLower.includes(gender);
+        // Vérifier si la catégorie contient le mot exact du genre
+        // Utilisation d'un espace ou fin de chaîne pour éviter les faux positifs
+        const categoryMatchesGender = 
+          categoryLower.includes(` ${gender}`) || 
+          categoryLower.endsWith(gender) ||
+          categoryLower === gender;
         
-        // Ou vérifier si le champ gender du produit correspond
-        const genderFieldMatches = productGender === gender || productGender === 'unisexe';
+        // En priorité, se baser sur la catégorie
+        // Sinon, vérifier le champ gender seulement si la catégorie ne contient pas d'indication de genre
+        const categoryHasGenderInfo = categoryLower.includes('homme') || categoryLower.includes('femme');
         
-        return categoryMatchesGender || genderFieldMatches;
+        if (categoryHasGenderInfo) {
+          // Si la catégorie a une info de genre, se baser uniquement sur elle
+          return categoryMatchesGender;
+        } else {
+          // Sinon, utiliser le champ gender (pour produits unisexe ou catégories sans genre)
+          return productGender === gender || productGender === 'unisexe';
+        }
       });
     }
     

@@ -69,9 +69,18 @@ export function BasicInfoFields({ formData, categories, onChange }: BasicInfoFie
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <option value="">Sélectionner une catégorie</option>
-          {categories.map(cat => (
-            <option key={cat._id} value={cat.name}>{cat.name}</option>
-          ))}
+          {categories.map(cat => {
+            // Indentation visuelle pour les sous-catégories
+            const level = cat.level ?? 0;
+            const indent = level > 0 ? '\u00A0\u00A0'.repeat(level) + '└─ ' : '';
+            const displayName = indent + cat.name;
+            
+            return (
+              <option key={cat._id} value={cat.name}>
+                {displayName}
+              </option>
+            );
+          })}
         </select>
       </div>
 

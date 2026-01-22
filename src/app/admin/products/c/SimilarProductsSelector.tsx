@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { X, Search, Package, Check } from 'lucide-react';
+import Image from 'next/image';
 
 interface Product {
   _id: string;
@@ -27,9 +28,9 @@ export function SimilarProductsSelector({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
-  // S'assurer que les props sont toujours des tableaux
-  const safeAllProducts = allProducts || [];
-  const safeSelectedIds = selectedIds || [];
+  // Mémoïser les props pour éviter les re-renders
+  const safeAllProducts = useMemo(() => allProducts || [], [allProducts]);
+  const safeSelectedIds = useMemo(() => selectedIds || [], [selectedIds]);
 
   // Filtrer les produits disponibles (exclure le produit actuel)
   const availableProducts = useMemo(() => {
@@ -92,9 +93,11 @@ export function SimilarProductsSelector({
               className="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5"
             >
               {product.images[0]?.image && (
-                <img
+                <Image
                   src={product.images[0].image}
                   alt={product.name}
+                  width={24}
+                  height={24}
                   className="w-6 h-6 object-cover rounded"
                 />
               )}
@@ -162,9 +165,11 @@ export function SimilarProductsSelector({
                       {/* Image */}
                       <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
                         {product.images[0]?.image ? (
-                          <img
+                          <Image
                             src={product.images[0].image}
                             alt={product.name}
+                            width={40}
+                            height={40}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -209,8 +214,8 @@ export function SimilarProductsSelector({
       {/* Message d'aide */}
       {!isExpanded && selectedProducts.length === 0 && (
         <p className="text-xs text-gray-500">
-          Choisissez des produits à afficher dans la section "Produits similaires" de la page produit.
-          Si aucun produit n'est choisi, les produits de la même catégorie seront affichés automatiquement.
+          Choisissez des produits à afficher dans la section &quot;Produits similaires&quot; de la page produit.
+          Si aucun produit n&apos;est choisi, les produits de la même catégorie seront affichés automatiquement.
         </p>
       )}
     </div>

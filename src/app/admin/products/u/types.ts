@@ -36,6 +36,16 @@ export interface Product {
 export interface Category {
   _id: string;
   name: string;
+  slug?: string;
+  description?: string;
+  image?: string;
+  parentId?: string | null;
+  order?: number;
+  featured?: boolean;
+  isActive?: boolean;
+  productCount?: number;
+  level?: number; // Niveau d'indentation pour l'affichage hiérarchique
+  children?: Category[]; // Sous-catégories
 }
 
 export interface FormData {

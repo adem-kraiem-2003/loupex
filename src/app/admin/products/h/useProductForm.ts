@@ -117,9 +117,22 @@ export function useProductForm() {
     discount?: number;
     featured?: boolean;
     stockVariants?: StockVariant[];
-    similarProducts?: string[]; // ✅ Nouveau
+    similarProducts?: string[];
   }) => {
-    const quantity = product.quantity ?? product.stock ?? 0;
+    console.log('📋 [useProductForm] Chargement produit:', product);
+    
+    // ✅ Calculer la quantité correctement
+    let quantity = 0;
+    if (product.stockVariants && product.stockVariants.length > 0) {
+      // Priorité aux variantes de stock
+      quantity = calculateTotalStock(product.stockVariants);
+    } else {
+      // Sinon utiliser quantity ou stock
+      quantity = product.quantity ?? product.stock ?? 0;
+    }
+    
+    // ✅ Déterminer le statut inStock basé sur le stock réel
+    const actuallyInStock = quantity > 0;
     
     setFormData({
       name: product.name,
@@ -128,7 +141,7 @@ export function useProductForm() {
       category: product.category,
       brand: product.brand || '',
       quantity: quantity.toString(),
-      inStock: product.inStock,
+      inStock: actuallyInStock, // ✅ Basé sur le stock réel
       discount: product.discount?.toString() || '0',
       featured: product.featured || false
     });
@@ -147,11 +160,19 @@ export function useProductForm() {
     });
     setSelectedColors(restoredColors);
     
-    // Charger les variantes de stock si elles existent
+    // ✅ Charger les variantes de stock si elles existent
     setStockVariants(product.stockVariants || []);
     
     // ✅ Charger les produits similaires
     setSimilarProducts(product.similarProducts || []);
+    
+    console.log('✅ [useProductForm] Produit chargé:', {
+      quantity,
+      actuallyInStock,
+      stockVariants: product.stockVariants?.length || 0,
+      sizes: product.sizes?.length || 0,
+      colors: restoredColors.length
+    });
   }, []);
 
   return {
