@@ -28,11 +28,7 @@ const VETEMENTS_CONFIG = {
   categoryFilters: ['Vetements Homme', 'Vetements Femme'],
   maxPrice: 1000,
   sizeLabel: 'Tailles',
-  emptyMessage: 'Aucun vêtement ne correspond à vos critères de recherche.',
-  backButton: {
-    text: 'Retour à l\'accueil',
-    href: '/'
-  }
+  emptyMessage: 'Aucun vêtement ne correspond à vos critères de recherche.'
 };
 
 function VetementsContent() {
@@ -79,7 +75,6 @@ function VetementsContent() {
       showBrands={true}
       sizeLabel={VETEMENTS_CONFIG.sizeLabel}
       emptyMessage={VETEMENTS_CONFIG.emptyMessage}
-      backButton={VETEMENTS_CONFIG.backButton}
       showGenderFilter={true}
       externalGender={currentGender}
       onExternalGenderChange={handleGenderChange}

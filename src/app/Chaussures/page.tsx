@@ -17,11 +17,7 @@ const CHAUSSURES_CONFIG = {
   categoryFilters: ['Chaussures', 'Chaussures Homme', 'Chaussures Femme'],
   maxPrice: 1500,
   sizeLabel: 'Pointures',
-  emptyMessage: 'Aucune chaussure ne correspond à vos critères de recherche.',
-  backButton: {
-    text: 'Retour à l\'accueil',
-    href: '/'
-  }
+  emptyMessage: 'Aucune chaussure ne correspond à vos critères de recherche.'
 };
 
 function ChaussuresContent() {
@@ -68,7 +64,6 @@ function ChaussuresContent() {
       showBrands={true}
       sizeLabel={CHAUSSURES_CONFIG.sizeLabel}
       emptyMessage={CHAUSSURES_CONFIG.emptyMessage}
-      backButton={CHAUSSURES_CONFIG.backButton}
       showGenderFilter={true}
       externalGender={currentGender}
       onExternalGenderChange={handleGenderChange}
