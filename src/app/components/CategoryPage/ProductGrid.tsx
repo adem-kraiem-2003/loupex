@@ -32,6 +32,31 @@ interface ProductGridProps {
   emptyMessage: string;
 }
 
+// ✅ Composant Empty State mémorisé
+const EmptyState = memo(function EmptyState({ 
+  emptyMessage, 
+  onClearFilters 
+}: { 
+  emptyMessage: string; 
+  onClearFilters: () => void;
+}) {
+  return (
+    <div className="text-center py-20">
+      <Package className="mx-auto text-gray-300 mb-6" size={80} />
+      <h3 className="text-xl font-semibold text-gray-900 mb-3">Aucun produit trouvé</h3>
+      <p className="text-gray-600 mb-6 max-w-md mx-auto">
+        {emptyMessage}
+      </p>
+      <button
+        onClick={onClearFilters}
+        className="bg-black text-white px-6 py-3 rounded-none hover:bg-gray-800 transition-colors font-medium tracking-wide uppercase text-sm"
+      >
+        Réinitialiser le tri
+      </button>
+    </div>
+  );
+});
+
 function ProductGrid({
   products,
   onViewProduct,
@@ -40,22 +65,9 @@ function ProductGrid({
   productColors,
   emptyMessage
 }: ProductGridProps) {
+  
   if (products.length === 0) {
-    return (
-      <div className="text-center py-20">
-        <Package className="mx-auto text-gray-300 mb-6" size={80} />
-        <h3 className="text-xl font-semibold text-gray-900 mb-3">Aucun produit trouvé</h3>
-        <p className="text-gray-600 mb-6 max-w-md mx-auto">
-          {emptyMessage}
-        </p>
-        <button
-          onClick={onClearFilters}
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium"
-        >
-          Réinitialiser le tri
-        </button>
-      </div>
-    );
+    return <EmptyState emptyMessage={emptyMessage} onClearFilters={onClearFilters} />;
   }
 
   return (
@@ -103,8 +115,16 @@ function ProductGrid({
   );
 }
 
-// ✅ memo avec comparateur pour éviter re-renders inutiles
-export default memo(ProductGrid, (prev, next) => 
-  prev.products.length === next.products.length &&
-  prev.emptyMessage === next.emptyMessage
-);
+// ✅ memo avec comparateur optimisé pour éviter re-renders inutiles
+export default memo(ProductGrid, (prev, next) => {
+  // Comparaison rapide par IDs
+  const prevIds = prev.products.map(p => p._id).join(',');
+  const nextIds = next.products.map(p => p._id).join(',');
+  
+  return (
+    prevIds === nextIds &&
+    prev.emptyMessage === next.emptyMessage &&
+    prev.onViewProduct === next.onViewProduct &&
+    prev.onClearFilters === next.onClearFilters
+  );
+});

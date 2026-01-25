@@ -36,7 +36,7 @@ export function useOrders() {
   const updateOrderStatus = useCallback(async (orderId: string, newStatus: OrderStatus) => {
     setIsUpdating(true);
     try {
-      const response = await fetch(`/api/orders/${orderId}/`, {
+      const response = await fetch(API_ROUTES.ORDERS.UPDATE(orderId), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),

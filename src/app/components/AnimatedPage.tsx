@@ -1,26 +1,33 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, memo } from "react";
 import { prefersReducedMotion } from "../lib/performance-hints";
 
-// Animation CSS native - beaucoup plus performante que framer-motion
-// Pas de JavaScript bloquant, utilise le GPU via will-change
-export default function AnimatedPage({ children }: { children: ReactNode }) {
+// ✅ Animation CSS native ultra-légère
+// - Pas de JavaScript bloquant
+// - Utilise le GPU via transform/opacity
+// - Durée réduite pour meilleur FCP
+const AnimatedPage = memo(function AnimatedPage({ children }: { children: ReactNode }) {
   const shouldSkipAnimation = prefersReducedMotion();
+
+  // ✅ Si motion réduite, pas de wrapper supplémentaire
+  if (shouldSkipAnimation) {
+    return <>{children}</>;
+  }
 
   return (
     <div
-      className="min-h-screen"
-      style={
-        shouldSkipAnimation
-          ? undefined
-          : {
-              animation: 'fadeIn 1s ease-out forwards',
-              willChange: 'opacity',
-            }
-      }
+      className="min-h-screen animate-fadeIn"
+      style={{
+        // ✅ will-change seulement pour l'animation, pas permanent
+        willChange: 'auto',
+      }}
     >
       {children}
     </div>
   );
-}
+});
+
+AnimatedPage.displayName = 'AnimatedPage';
+
+export default AnimatedPage;

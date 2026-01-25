@@ -65,13 +65,28 @@ const OrderRow = memo(function OrderRow({
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => onConfirm(order._id)}
-            className="px-3 py-1 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 transition-colors"
-            disabled={isUpdating || order.status === 'confirmed'}
-          >
-            Confirmer
-          </button>
+          {/* Bouton Confirmer - Affiché seulement pour les commandes en attente */}
+          {order.status === 'pending' && (
+            <button
+              onClick={() => onConfirm(order._id)}
+              className="px-3 py-1 bg-green-600 text-white text-xs font-medium rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
+              disabled={isUpdating}
+              title="Confirmer la commande"
+            >
+              <CheckCircle2 size={14} />
+              Confirmer
+            </button>
+          )}
+          
+          {/* Statut confirmé - Badge vert */}
+          {order.status === 'confirmed' && (
+            <span className="px-3 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-md flex items-center gap-1">
+              <CheckCircle2 size={14} />
+              Confirmée
+            </span>
+          )}
+          
+          {/* Bouton Détails - Toujours visible */}
           <button
             onClick={() => onViewDetails(order)}
             className="text-gray-600 hover:text-gray-900 p-1 transition-colors"

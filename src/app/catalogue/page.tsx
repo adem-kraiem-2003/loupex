@@ -110,7 +110,7 @@ function CatalogueContent() {
       showBrands={true}
       sizeLabel={config.sizeLabel}
       emptyMessage={config.emptyMessage}
-      backButton={config.backButton}
+      
       showGenderFilter={showGenderFilter}
     />
   );

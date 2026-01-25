@@ -42,7 +42,7 @@ export default function ProductCardButtons({
           size={18} 
           className="hidden md:block absolute right-4 opacity-0 translate-x-4 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300 ease-out" 
         />
-        <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">Voir plus</span>
+        <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out uppercase">Voir plus</span>
       </button>
     );
   }
@@ -62,7 +62,7 @@ export default function ProductCardButtons({
             size={18} 
             className="hidden md:block absolute right-4 opacity-0 translate-x-4 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300 ease-out" 
           />
-          <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">Acheter maintenant</span>
+          <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out uppercase">Acheter maintenant</span>
         </button>
         <button
           onClick={(e) => {
@@ -76,7 +76,7 @@ export default function ProductCardButtons({
             size={18} 
             className="hidden md:block absolute right-4 opacity-0 translate-x-4 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300 ease-out" 
           />
-          <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">Ajouter au panier</span>
+          <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out uppercase">Ajouter au panier</span>
         </button>
       </div>
     );
@@ -96,7 +96,7 @@ export default function ProductCardButtons({
         size={18} 
         className="hidden md:block absolute right-4 opacity-0 translate-x-4 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-300 ease-out" 
       />
-      <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out">Ajouter au panier</span>
+      <span className="md:group-hover/btn:mr-6 transition-all duration-300 ease-out uppercase">Ajouter au panier</span>
     </button>
   );
 }

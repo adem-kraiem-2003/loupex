@@ -7,7 +7,7 @@ export const revalidate = 0;
 /**
  * Page Admin Commandes - Client Side Rendering
  * Utilise la route API existante :
- * - GET /api/orders pour récupérer les commandes
+ * - GET /api/orders-v2 pour récupérer les commandes
  */
 export default function AdminOrdersPage() {
   return <OrdersClient initialOrders={[]} />;

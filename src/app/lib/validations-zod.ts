@@ -210,7 +210,7 @@ export const OrderItemSchema = z.object({
   title: z.string().min(1, 'Le titre du produit est requis'),
   price: z.number().positive('Le prix doit être positif'),
   quantity: z.number().int().positive('La quantité doit être positive'),
-  // ✅ Taille et couleur obligatoires pour le stock par variante
+  // ✅ Taille et couleur obligatoires (défaut: 'standard' si non spécifié)
   size: z.string().min(1, 'La taille est requise'),
   color: z.string().min(1, 'La couleur est requise'),
   colorHex: z.string().optional(), // Code hex de la couleur

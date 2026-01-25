@@ -155,11 +155,14 @@ export async function GET() {
       .sort({ createdAt: -1 })
       .toArray();
 
-    return NextResponse.json(orders, { headers: corsHeaders });
+    return NextResponse.json(
+      { success: true, data: orders },
+      { headers: corsHeaders }
+    );
   } catch (error) {
     logger.error('GET /api/orders failed', error, '[Orders]');
     return NextResponse.json(
-      { error: 'Erreur lors de la récupération des commandes' },
+      { success: false, error: 'Erreur lors de la récupération des commandes' },
       { status: 500, headers: corsHeaders }
     );
   }

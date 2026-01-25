@@ -294,8 +294,8 @@ function SingleProductContent() {
       price: product.price,
       imageUrl: selectedImageUrl,
       image: selectedImageUrl,
-      size: selectedSize,
-      color: selectedColor ? `${selectedColor.name}:${selectedColor.hex}` : undefined,
+      size: selectedSize || 'standard',
+      color: selectedColor ? `${selectedColor.name}:${selectedColor.hex}` : 'standard',
       quantity, // ✅ Passer la quantité
     });
   }, [product, selectedImageUrl, selectedSize, selectedColor, addToCart, quantity]);

@@ -42,51 +42,47 @@ export default function CategoryHeader({
   return (
     <div className="bg-white border-b">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Bouton retour */}
-        <div className="mb-6">
-          {backButton && (
-            <button
-              onClick={() => router.push(backButton.href)}
-              className="flex items-center text-blue-600 hover:text-blue-800 transition-colors"
-            >
-              <ArrowLeft className="mr-2" size={20} />
-              {backButton.text}
-            </button>
-          )}
-        </div>
+        
 
         {/* Filtres et tri */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           {/* Filtre Genre - Affiché seulement si showGenderFilter = true */}
           {showGenderFilter && onGenderChange && (
             <div className="flex items-center space-x-6">
-              <span className="text-sm font-semibold text-gray-700">Genre :</span>
-              <div className="flex items-center space-x-4">
-                {genderOptions.map(option => (
-                  <label key={option.value} className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="gender"
-                      value={option.value}
-                      checked={genderFilter === option.value}
-                      onChange={(e) => onGenderChange(e.target.value as 'all' | 'homme' | 'femme')}
-                      className="w-4 h-4 cursor-pointer accent-blue-600"
-                    />
-                    <span className="text-sm text-gray-700">{option.label}</span>
-                  </label>
+              <span className="text-sm font-semibold text-black uppercase tracking-wider">Genre</span>
+              <div className="flex items-center space-x-0.5 border border-gray-300 p-0.5 rounded-sm bg-white shadow-xs">
+                {genderOptions.map((option, idx) => (
+                  <button
+                    key={option.value}
+                    onClick={() => onGenderChange(option.value as 'all' | 'homme' | 'femme')}
+                    className={`
+                      px-4 py-2 text-xs uppercase tracking-widest font-medium rounded-sm
+                      transition-all duration-300 ease-out
+                      transform hover:scale-105 active:scale-95
+                      ${genderFilter === option.value 
+                        ? 'bg-black text-white shadow-sm' 
+                        : 'text-gray-600 bg-transparent hover:text-black hover:bg-gray-100'
+                      }
+                    `}
+                    style={{
+                      transitionDelay: `${idx * 20}ms`
+                    }}
+                  >
+                    {option.label}
+                  </button>
                 ))}
               </div>
             </div>
           )}
 
           {/* Tri */}
-          <div className="flex items-center space-x-3">
-            <label className="text-sm font-semibold text-gray-700">Trier :</label>
-            <div className="relative">
+          <div className="flex items-center space-x-4">
+             <label className="text-sm font-semibold text-black uppercase tracking-wider">Trier</label>
+            <div className="relative group">
               <select
                 value={sortBy}
                 onChange={(e) => onSortChange(e.target.value)}
-                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="appearance-none bg-transparent border-b border-gray-300 py-2 pr-8 text-sm focus:outline-none focus:border-black transition-colors cursor-pointer text-gray-800"
               >
                 {sortOptions.map(option => (
                   <option key={option.value} value={option.value}>
@@ -94,7 +90,7 @@ export default function CategoryHeader({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+              <ChevronDown className="absolute right-0 top-1/2 transform -translate-y-1/2 text-gray-400 group-hover:text-black transition-colors" size={14} />
             </div>
           </div>
         </div>

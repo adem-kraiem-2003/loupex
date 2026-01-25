@@ -163,13 +163,24 @@ const OrderDetailsModal = memo(function OrderDetailsModal({
             {/* Actions */}
             <div className="border-t pt-4 mt-4">
               <div className="flex justify-end gap-3">
-                <button
-                  onClick={handleConfirm}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 transition-colors"
-                  disabled={isUpdating || order.status === 'confirmed'}
-                >
-                  {isUpdating ? 'Confirmation...' : 'Confirmer la commande'}
-                </button>
+                {/* Bouton Confirmer - Affiché seulement pour les commandes en attente */}
+                {order.status === 'pending' && (
+                  <button
+                    onClick={handleConfirm}
+                    className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    disabled={isUpdating}
+                  >
+                    {isUpdating ? 'Confirmation...' : 'Confirmer la commande'}
+                  </button>
+                )}
+                
+                {/* Badge confirmé */}
+                {order.status === 'confirmed' && (
+                  <div className="px-4 py-2 bg-green-100 text-green-800 rounded-md font-medium">
+                    ✓ Commande confirmée
+                  </div>
+                )}
+                
                 <button
                   onClick={onClose}
                   className="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors"

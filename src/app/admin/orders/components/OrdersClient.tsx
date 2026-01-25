@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo, useEffect, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { OrderFilters, OrdersTable } from './index';
 import type { Order, OrderStatus, StatusFilter } from '../types';
+import { API_ROUTES } from '@/app/lib/api-routes';
 
 // ✅ Lazy load du modal (chargé uniquement quand nécessaire)
 const OrderDetailsModal = dynamic(
@@ -38,7 +39,7 @@ export default function OrdersClient({ initialOrders }: OrdersClientProps) {
   useEffect(() => {
     async function loadOrders() {
       try {
-        const response = await fetch('/api/orders');
+        const response = await fetch('/api/orders-v2');
         const data = await response.json();
         
         if (data.success && data.data) {
@@ -74,7 +75,7 @@ export default function OrdersClient({ initialOrders }: OrdersClientProps) {
   const updateOrderStatus = useCallback(async (orderId: string, newStatus: OrderStatus) => {
     setIsUpdating(true);
     try {
-      const response = await fetch(`/api/orders/${orderId}/`, {
+      const response = await fetch(API_ROUTES.ORDERS.UPDATE(orderId), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),

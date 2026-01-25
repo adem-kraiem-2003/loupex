@@ -61,21 +61,39 @@ export async function POST(request) {
       );
     }
 
+    // ✅ Normaliser les items avant validation (ajouter valeurs par défaut)
+    if (body.items && Array.isArray(body.items)) {
+      body.items = body.items.map(item => ({
+        ...item,
+        size: item.size || 'standard',
+        color: item.color || 'standard',
+      }));
+    }
+
     // Validation Zod
     const validation = validateData(OrderCreateSchema, body);
     if (!validation.valid) {
+      // Log pour debug
+      logger.warn('Order validation failed', { 
+        error: validation.error,
+        body: JSON.stringify(body, null, 2)
+      }, '[Orders]');
+      
       logSecurityEvent({
         type: 'invalid_data',
         ip,
         endpoint: '/api/orders-v2',
         method: 'POST',
         severity: 'warning',
-        details: { error: validation.error.message },
+        details: { 
+          error: validation.error,
+          bodyKeys: Object.keys(body || {})
+        },
       });
       return errorResponse(
-        validation.error,
+        'Validation échouée',
         400,
-        validation.error.issues || validation.error.message
+        validation.error
       );
     }
 
@@ -176,37 +194,57 @@ export async function POST(request) {
 
       // Étape 2: Décrémenter le stock pour chaque article
       for (const update of stockUpdates) {
+        // Récupérer le produit pour gérer les valeurs non-numériques
+        const product = await db.collection('products').findOne(
+          { _id: new ObjectId(update.productId) },
+          { session }
+        );
+
+        if (!product) continue;
+
+        // Convertir les valeurs en nombres si nécessaire
+        const currentQuantity = typeof product.quantity === 'string' 
+          ? parseInt(product.quantity, 10) || 0 
+          : (product.quantity || 0);
+        const currentStock = typeof product.stock === 'string' 
+          ? parseInt(product.stock, 10) || 0 
+          : (product.stock || 0);
+
         if (update.useGlobalStock) {
-          // Décrémentation stock global
+          // Décrémentation stock global (avec $set pour éviter erreur $inc sur string)
           await db.collection('products').updateOne(
             { _id: new ObjectId(update.productId) },
             {
-              $inc: { 
-                quantity: -update.quantity,
-                stock: -update.quantity
-              },
-              $set: { updatedAt: new Date() }
+              $set: { 
+                quantity: Math.max(0, currentQuantity - update.quantity),
+                stock: Math.max(0, currentStock - update.quantity),
+                updatedAt: new Date()
+              }
             },
             { session }
           );
         } else {
           // Décrémentation stock par variante
-          await db.collection('products').updateOne(
-            { 
-              _id: new ObjectId(update.productId),
-              'stockVariants.colorHex': update.colorHex,
-              'stockVariants.size': update.size
-            },
-            {
-              $inc: { 
-                'stockVariants.$.stock': -update.quantity,
-                quantity: -update.quantity,
-                stock: -update.quantity
-              },
-              $set: { updatedAt: new Date() }
-            },
-            { session }
+          const variantIndex = product.stockVariants?.findIndex(
+            v => v.colorHex === update.colorHex && v.size === update.size
           );
+
+          if (variantIndex !== -1 && product.stockVariants) {
+            const currentVariantStock = product.stockVariants[variantIndex].stock || 0;
+            
+            await db.collection('products').updateOne(
+              { _id: new ObjectId(update.productId) },
+              {
+                $set: { 
+                  [`stockVariants.${variantIndex}.stock`]: Math.max(0, currentVariantStock - update.quantity),
+                  quantity: Math.max(0, currentQuantity - update.quantity),
+                  stock: Math.max(0, currentStock - update.quantity),
+                  updatedAt: new Date()
+                }
+              },
+              { session }
+            );
+          }
         }
       }
 
@@ -222,7 +260,7 @@ export async function POST(request) {
           productName: item.title
         })),
         totalAmount: validatedData.totalAmount,
-        status: 'confirmed',
+        status: 'pending', // ✅ Statut initial: en attente de confirmation
         stockDecremented: true,
         createdAt: new Date(),
         updatedAt: new Date()

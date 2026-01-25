@@ -11,7 +11,7 @@ export default function ProductCardPrice({
 }: ProductCardPriceProps) {
   return (
     <div className="mb-4 pt-2 border-t border-gray-100 text-center">
-      <span className="text-xl font-bold text-blue-600">
+      <span className="text-xl font-bold text-black">
         {price.toFixed(2)} TND
       </span>
       {hasPromotion && (

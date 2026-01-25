@@ -115,47 +115,18 @@ const ProductColorSelector = memo(function ProductColorSelector({
                 )}
               </button>
               
-              {/* Badge stock faible */}
-              {isLowStock && !isOutOfStock && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold shadow">
-                  {stock}
-                </span>
-              )}
-              
-              {/* Badge rupture */}
-              {isOutOfStock && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center shadow">
-                  <AlertTriangle size={10} className="text-white" />
-                </span>
-              )}
+
               
               {/* Tooltip au hover */}
               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
                 {color.name}
-                {hasVariants && (
-                  <span className={isOutOfStock ? 'text-red-300' : isLowStock ? 'text-amber-300' : 'text-green-300'}>
-                    {' '}• {stock} en stock
-                  </span>
-                )}
               </div>
             </div>
           );
         })}
       </div>
       
-      {/* Légende si variantes actives */}
-      {stockVariants.length > 0 && (
-        <div className="flex items-center gap-4 text-xs text-gray-500 pt-1">
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-amber-500 rounded-full" />
-            <span>Stock limité</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="w-3 h-3 bg-red-500 rounded-full" />
-            <span>Rupture</span>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 });

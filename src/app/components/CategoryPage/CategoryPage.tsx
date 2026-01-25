@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { generateProductTags, extractColorsFromProduct } from '../../utils/productUtils';
@@ -70,10 +70,7 @@ interface CategoryPageProps {
   onExternalGenderChange?: (gender: 'all' | 'homme' | 'femme') => void;
   
   // Bouton de retour optionnel
-  backButton?: {
-    text: string;
-    href: string;
-  };
+  
   
   // Personnalisation des labels
   sizeLabel?: string;
@@ -82,7 +79,7 @@ interface CategoryPageProps {
 
 export default function CategoryPage({
   categoryFilters,
-  backButton,
+  
   showGenderFilter = false,
   externalGender,
   onExternalGenderChange,
@@ -91,7 +88,6 @@ export default function CategoryPage({
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [filters, setFilters] = useState<Filters>({ sortBy: 'newest' });
   
   // Si externalGender est fourni, on l'utilise, sinon on utilise un state interne
@@ -100,7 +96,11 @@ export default function CategoryPage({
   
   const [displayCount, setDisplayCount] = useState(8); // Pagination - réduit pour LCP rapide
 
-  // Fonction de filtrage par genre ET tri
+  // ✅ useRef pour éviter les fetch multiples pour la même configuration
+  const lastFetchedKey = useRef<string>('');
+  const categoryFiltersKey = useMemo(() => categoryFilters.join(','), [categoryFilters]);
+
+  // Fonction de filtrage par genre ET tri - Pure function, pas de dépendances externes
   const applyFiltersAndSort = useCallback((list: Product[], sortBy: string, gender: 'all' | 'homme' | 'femme') => {
     let filtered = [...list];
     
@@ -110,22 +110,16 @@ export default function CategoryPage({
         const categoryLower = p.category?.toLowerCase() || '';
         const productGender = p.gender?.toLowerCase() || '';
         
-        // Vérifier si la catégorie contient le mot exact du genre
-        // Utilisation d'un espace ou fin de chaîne pour éviter les faux positifs
         const categoryMatchesGender = 
           categoryLower.includes(` ${gender}`) || 
           categoryLower.endsWith(gender) ||
           categoryLower === gender;
         
-        // En priorité, se baser sur la catégorie
-        // Sinon, vérifier le champ gender seulement si la catégorie ne contient pas d'indication de genre
         const categoryHasGenderInfo = categoryLower.includes('homme') || categoryLower.includes('femme');
         
         if (categoryHasGenderInfo) {
-          // Si la catégorie a une info de genre, se baser uniquement sur elle
           return categoryMatchesGender;
         } else {
-          // Sinon, utiliser le champ gender (pour produits unisexe ou catégories sans genre)
           return productGender === gender || productGender === 'unisexe';
         }
       });
@@ -140,7 +134,6 @@ export default function CategoryPage({
       case 'name':
         return filtered.sort((a, b) => a.name.localeCompare(b.name));
       default:
-        // 'newest' - tri par défaut (déjà trié par l'API)
         return filtered;
     }
   }, []);
@@ -165,47 +158,38 @@ export default function CategoryPage({
     return map;
   }, [products]);
 
-  // Fetch des produits - Limiter à 24 pour réduire TBT
+  // ✅ OPTIMISATION: Fetch une seule fois par configuration de catégorie
   useEffect(() => {
+    // Éviter les fetch multiples pour la même configuration
+    if (lastFetchedKey.current === categoryFiltersKey) return;
+
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        // Récupérer seulement 16 produits initialement pour LCP rapide
+        
         interface ApiResponse {
           success?: boolean;
           data?: Product[];
         }
         
-        const url = `${API_ROUTES.PRODUCTS.LIST()}?limit=16`;
-        console.log('🔍 [CategoryPage] Fetching products from:', url);
+        // ✅ Fetch TOUS les produits une fois, avec cache navigateur
+        const url = `${API_ROUTES.PRODUCTS.LIST()}?limit=100`;
         
         const json = await apiGet<ApiResponse | Product[]>(url);
-        
-        console.log('📦 [CategoryPage] API Response:', json);
-        console.log('📦 [CategoryPage] Response type:', typeof json, Array.isArray(json) ? 'array' : 'object');
 
         const isApiResponse = (res: ApiResponse | Product[]): res is ApiResponse => 
           !Array.isArray(res) && typeof res === 'object';
         
         if (Array.isArray(json) || (isApiResponse(json) && json.success)) {
           const allProducts = Array.isArray(json) ? json : json.data || [];
-          console.log('📦 [CategoryPage] All products count:', allProducts.length);
-          console.log('📦 [CategoryPage] Category filters:', categoryFilters);
           
+          // Filtrer par catégorie uniquement (tri/genre côté client)
           const filtered = categoryFilters.length === 0 
             ? allProducts
             : allProducts.filter((p: Product) => categoryFilters.includes(p.category));
 
-          console.log('📦 [CategoryPage] Filtered products count:', filtered.length);
-          if (allProducts.length > 0) {
-            console.log('📦 [CategoryPage] Sample product categories:', allProducts.slice(0, 3).map((p: Product) => p.category));
-          }
-
           setProducts(filtered);
-          setFilteredProducts(applyFiltersAndSort(filtered, filters.sortBy, genderFilter));
-          setDisplayCount(12);
-        } else {
-          console.error('❌ [CategoryPage] Invalid response format:', json);
+          lastFetchedKey.current = categoryFiltersKey;
         }
       } catch (e) {
         console.error('❌ [CategoryPage] Erreur:', e);
@@ -215,29 +199,31 @@ export default function CategoryPage({
     };
 
     fetchProducts();
-  }, [categoryFilters, filters.sortBy, genderFilter, applyFiltersAndSort]);
+  }, [categoryFiltersKey]); // ✅ Dépendance stable: seulement categoryFilters
 
-  // Update sort avec réduction des re-renders
+  // ✅ OPTIMISATION: Filtrage et tri via useMemo (pas de setState)
+  const filteredProducts = useMemo(() => {
+    if (products.length === 0) return [];
+    return applyFiltersAndSort(products, filters.sortBy, genderFilter);
+  }, [products, filters.sortBy, genderFilter, applyFiltersAndSort]);
+
+  // ✅ Update sort - Simple state change, filtrage via useMemo
   const updateSort = useCallback((sortBy: string) => {
     setFilters({ sortBy });
-    setFilteredProducts(applyFiltersAndSort(products, sortBy, genderFilter));
     setDisplayCount(12);
-  }, [products, genderFilter, applyFiltersAndSort]);
+  }, []);
 
-  // Update gender filter - utilise le callback externe si fourni
+  // ✅ Update gender filter - utilise le callback externe si fourni
   const handleGenderChange = useCallback((newGender: 'all' | 'homme' | 'femme') => {
     if (onExternalGenderChange) {
-      // Mode synchronisé avec l'URL (callback externe)
       onExternalGenderChange(newGender);
     } else {
-      // Mode interne (state local)
       setInternalGender(newGender);
     }
-    setFilteredProducts(applyFiltersAndSort(products, filters.sortBy, newGender));
     setDisplayCount(12);
-  }, [products, filters.sortBy, applyFiltersAndSort, onExternalGenderChange]);
+  }, [onExternalGenderChange]);
 
-  // Clear filters (reset au tri par défaut)
+  // ✅ Clear filters (reset au tri par défaut)
   const clearFilters = useCallback(() => {
     setFilters({ sortBy: 'newest' });
     if (onExternalGenderChange) {
@@ -245,9 +231,8 @@ export default function CategoryPage({
     } else {
       setInternalGender('all');
     }
-    setFilteredProducts(applyFiltersAndSort(products, 'newest', 'all'));
     setDisplayCount(12);
-  }, [products, applyFiltersAndSort, onExternalGenderChange]);
+  }, [onExternalGenderChange]);
 
   // Afficher seulement les produits demandés (pagination)
   const displayedProducts = useMemo(() => {
@@ -277,7 +262,7 @@ export default function CategoryPage({
         genderFilter={genderFilter}
         onGenderChange={handleGenderChange}
         showGenderFilter={showGenderFilter}
-        backButton={backButton}
+        
       />
 
       <div className="max-w-7xl mx-auto px-4 py-8">

@@ -126,28 +126,12 @@ const ProductSizeSelector = memo(function ProductSizeSelector({
               title={stockVariants.length > 0 ? `${stock} en stock` : size}
             >
               {size}
-              
-              {/* Badge stock faible */}
-              {isLowStock && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold">
-                  {stock}
-                </span>
-              )}
+
             </button>
           );
         })}
       </div>
-      
-      {/* Légende uniquement si stock faible existe */}
-      {stockVariants.length > 0 && availableSizes.some(size => {
-        const variant = stockVariants.find(v => v.size === size && v.colorHex === selectedColorHex);
-        return variant && variant.stock > 0 && variant.stock <= 3;
-      }) && (
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <div className="w-3 h-3 bg-amber-500 rounded-full" />
-          <span>Stock limité</span>
-        </div>
-      )}
+
     </div>
   );
 });
