@@ -5,14 +5,19 @@ import AnimatedPage from "../../components/AnimatedPage";
 import HeroSection from "../../components/herosection";
 import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
-import { useHomeData } from "../../hooks/useHomeData";
+import { useHomeData, type HomeData } from "../../hooks/useHomeData";
+
+interface HomeClientProps {
+  initialData?: HomeData;
+}
 
 /**
  * Client Component pour la page d'accueil
  * Utilise le hook useHomeData pour récupérer les données depuis les APIs
+ * Supporte l'injection de données initiales provenant du serveur
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+export default function HomeClient({ initialData }: HomeClientProps) {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
   if (isLoading) {
     return <HomeLoading />;
