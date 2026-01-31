@@ -23,6 +23,37 @@ export interface Product {
   category?: string;
 }
 
+export interface HomeData {
+  nouveautes: Product[];
+  promotions: Product[];
+  vrVente: Product[];
+  isLoading: boolean;
+  error: string | null;
+}
+
+/**
+ * Récupère les produits sélectionnés pour la section VRVente
+ * ✅ ISR 5 minutes
+ */
+export async function getVRVente(): Promise<Product[]> {
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+    const res = await fetch(`${baseUrl}/api/vrvente`, {
+      headers: { 'Content-Type': 'application/json' },
+      next: { revalidate: 300 } // ISR: Revalide toutes les 5 minutes
+    });
+
+    if (!res.ok) throw new Error(`API Error: ${res.status}`);
+
+    const data = await res.json();
+    return data.data || [];
+  } catch (error) {
+    logger.error('Failed to fetch VRVente products', error, '[getVRVente]');
+    return [];
+  }
+}
+
 /**
  * Récupère TOUS les produits du serveur
  * Appelée côté serveur, avant l'envoi au client

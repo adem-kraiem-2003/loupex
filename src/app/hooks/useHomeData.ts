@@ -1,33 +1,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import type { Product, HomeData } from '@/app/lib/server/getProducts';
 
-interface Product {
-  _id: string;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  createdAt?: string;
-  images: { color: string; image: string }[];
-  quantity?: number;
-  colors?: string[];
-}
-
-interface HomeData {
-  nouveautes: Product[];
-  promotions: Product[];
-  vrVente: Product[];
-  isLoading: boolean;
-  error: string | null;
-}
+export type { Product, HomeData };
 
 /**
  * Hook personnalisé pour récupérer les données de la page d'accueil
  * - VRVente : GET /api/vrvente
  * - Nouveautés & Promotions : GET /api/products (filtré côté client)
+ *
+ * @param initialData - Données initiales provenant du serveur (évite le fetch client)
  */
-export function useHomeData(): HomeData {
-  const [data, setData] = useState<HomeData>({
+export function useHomeData(initialData?: HomeData): HomeData {
+  const [data, setData] = useState<HomeData>(initialData || {
     nouveautes: [],
     promotions: [],
     vrVente: [],
@@ -36,6 +22,9 @@ export function useHomeData(): HomeData {
   });
 
   useEffect(() => {
+    // ✅ Si on a des données initiales, on ne fait pas de fetch client
+    if (initialData) return;
+
     let isMounted = true;
 
     async function fetchHomeData() {
@@ -101,7 +90,7 @@ export function useHomeData(): HomeData {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   return data;
 }
