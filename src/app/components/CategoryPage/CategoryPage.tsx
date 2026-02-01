@@ -241,9 +241,11 @@ export default function CategoryPage({
 
   // Vérifier s'il y a plus de produits à charger
   const hasMore = displayCount < filteredProducts.length;
-  const viewProduct = (productId: string): void => {
+
+  // ✅ OPTIMISATION: Mémoriser le callback pour éviter de re-render ProductGrid inutilement
+  const viewProduct = useCallback((productId: string): void => {
     router.push(`/product?id=${productId}`);
-  };
+  }, [router]);
 
 
   if (loading) {
