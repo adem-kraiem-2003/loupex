@@ -99,13 +99,18 @@ const ProductCarousel = memo(function ProductCarousel({
     <div className="relative w-full h-full overflow-hidden">
       {shouldDisplayCarousel ? (
         // Mode carrousel
-        validImages.map((img, idx) => (
-          <div
-            key={idx}
-            className={`absolute inset-0 transition-opacity duration-300 ease-in-out ${
-              idx === currentIndex ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
+        validImages.map((img, idx) => {
+          // OPTIMIZATION: Only render the current image and the rest only when hovering
+          // This reduces DOM size and memory usage significantly for large grids
+          if (!isHovering && idx !== currentIndex) return null;
+
+          return (
+            <div
+              key={idx}
+              className={`absolute inset-0 transition-opacity duration-300 ease-in-out ${
+                idx === currentIndex ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
             {isImageLoading && idx === currentIndex && <ImageShimmer className="absolute inset-0" />}
             {hasImageError && idx === currentIndex ? (
               <div className="w-full h-full flex items-center justify-center bg-gray-100">
@@ -132,7 +137,8 @@ const ProductCarousel = memo(function ProductCarousel({
               />
             )}
           </div>
-        ))
+          );
+        })
       ) : (
         // Mode image unique
         <>
