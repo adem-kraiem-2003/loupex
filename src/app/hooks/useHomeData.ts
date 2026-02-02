@@ -40,10 +40,12 @@ export function useHomeData(): HomeData {
 
     async function fetchHomeData() {
       try {
-        // Fetch en parallèle pour optimiser les performances
+        // ⚡ BOLT OPTIMIZATION: Use browser cache instead of 'no-store'.
+        // The API routes provide proper Cache-Control headers (5min to 1h).
+        // Removing 'no-store' improves performance on repeat visits and reduces server load.
         const [vrVenteRes, productsRes] = await Promise.all([
-          fetch('/api/vrvente', { cache: 'no-store' }),
-          fetch('/api/products?limit=50&sort=createdAt&order=desc', { cache: 'no-store' }),
+          fetch('/api/vrvente'),
+          fetch('/api/products?limit=50&sort=createdAt&order=desc'),
         ]);
 
         if (!isMounted) return;
