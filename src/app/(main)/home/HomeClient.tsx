@@ -7,12 +7,15 @@ import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
 import { useHomeData } from "../../hooks/useHomeData";
 
+import type { HomeData } from "../../types/home";
+
 /**
  * Client Component pour la page d'accueil
  * Utilise le hook useHomeData pour récupérer les données depuis les APIs
+ * ou utilise les données initiales fournies par le serveur (Bolt ⚡ Optimization)
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+export default function HomeClient({ initialData }: { initialData?: HomeData }) {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
   if (isLoading) {
     return <HomeLoading />;
