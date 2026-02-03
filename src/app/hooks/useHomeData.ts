@@ -1,49 +1,41 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-interface Product {
-  _id: string;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  createdAt?: string;
-  images: { color: string; image: string }[];
-  quantity?: number;
-  colors?: string[];
-}
-
-interface HomeData {
-  nouveautes: Product[];
-  promotions: Product[];
-  vrVente: Product[];
-  isLoading: boolean;
-  error: string | null;
-}
+import { Product, HomeData, HomeState } from '../types/home';
 
 /**
  * Hook personnalisé pour récupérer les données de la page d'accueil
  * - VRVente : GET /api/vrvente
  * - Nouveautés & Promotions : GET /api/products (filtré côté client)
+ *
+ * @param initialData - Données optionnelles provenant du serveur pour éviter le waterfall
  */
-export function useHomeData(): HomeData {
-  const [data, setData] = useState<HomeData>({
-    nouveautes: [],
-    promotions: [],
-    vrVente: [],
-    isLoading: true,
+export function useHomeData(initialData?: Partial<HomeData>): HomeState {
+  const [data, setData] = useState<HomeState>({
+    nouveautes: initialData?.nouveautes || [],
+    promotions: initialData?.promotions || [],
+    vrVente: initialData?.vrVente || [],
+    isLoading: !initialData?.nouveautes, // Si on a des nouveautés, on n'est plus en chargement
     error: null,
   });
 
   useEffect(() => {
+    // Si on a déjà les données initiales, on ne refait pas le fetch client-side
+    // sauf si on veut implémenter un rafraîchissement au montage
+    if (initialData?.nouveautes && initialData.nouveautes.length > 0) {
+      return;
+    }
+
     let isMounted = true;
 
     async function fetchHomeData() {
       try {
         // Fetch en parallèle pour optimiser les performances
+        // Note: On retire 'cache: no-store' pour laisser le navigateur gérer le cache
+        // via les headers Cache-Control définis par le serveur
         const [vrVenteRes, productsRes] = await Promise.all([
-          fetch('/api/vrvente', { cache: 'no-store' }),
-          fetch('/api/products?limit=50&sort=createdAt&order=desc', { cache: 'no-store' }),
+          fetch('/api/vrvente'),
+          fetch('/api/products?limit=50&sort=createdAt&order=desc'),
         ]);
 
         if (!isMounted) return;
@@ -101,7 +93,7 @@ export function useHomeData(): HomeData {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData?.nouveautes]);
 
   return data;
 }
