@@ -14,7 +14,7 @@ const CategoryPage = dynamic(() => import('../components/CategoryPage/CategoryPa
 // Configuration spécifique aux chaussures
 const CHAUSSURES_CONFIG = {
   title: 'Chaussures',
-  categoryFilters: ['Chaussures', 'Chaussures Homme', 'Chaussures Femme'],
+  categoryFilters: ['Chaussures Homme', 'Chaussures Femme'], // ✅ Fix: Aligné avec Vêtements
   maxPrice: 1500,
   sizeLabel: 'Pointures',
   emptyMessage: 'Aucune chaussure ne correspond à vos critères de recherche.'
