@@ -25,17 +25,25 @@ interface HomeData {
  * Hook personnalisé pour récupérer les données de la page d'accueil
  * - VRVente : GET /api/vrvente
  * - Nouveautés & Promotions : GET /api/products (filtré côté client)
+ * ✅ Supporte initialData pour le Server Side Rendering
  */
-export function useHomeData(): HomeData {
+export function useHomeData(initialData?: {
+  nouveautes: Product[],
+  promotions: Product[],
+  vrVente: Product[]
+}): HomeData {
   const [data, setData] = useState<HomeData>({
-    nouveautes: [],
-    promotions: [],
-    vrVente: [],
-    isLoading: true,
+    nouveautes: initialData?.nouveautes || [],
+    promotions: initialData?.promotions || [],
+    vrVente: initialData?.vrVente || [],
+    isLoading: !initialData,
     error: null,
   });
 
   useEffect(() => {
+    // ✅ Éviter le fetch si les données sont déjà fournies par le serveur
+    if (initialData) return;
+
     let isMounted = true;
 
     async function fetchHomeData() {
@@ -101,7 +109,7 @@ export function useHomeData(): HomeData {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   return data;
 }

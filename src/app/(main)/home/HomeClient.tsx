@@ -6,13 +6,20 @@ import HeroSection from "../../components/herosection";
 import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
 import { useHomeData } from "../../hooks/useHomeData";
+import type { Product } from "../../lib/server/getProducts";
 
 /**
  * Client Component pour la page d'accueil
  * Utilise le hook useHomeData pour récupérer les données depuis les APIs
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+export default function HomeClient({ initialData }: {
+  initialData?: {
+    nouveautes: Product[],
+    promotions: Product[],
+    vrVente: Product[]
+  }
+}) {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
   if (isLoading) {
     return <HomeLoading />;
