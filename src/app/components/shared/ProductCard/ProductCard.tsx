@@ -178,4 +178,25 @@ function ProductCard({
   );
 }
 
-export default React.memo(ProductCard);
+// ✅ memo avec comparateur personnalisé pour éviter les re-renders dus aux closures non-mémorisées
+export default React.memo(ProductCard, (prev, next) => {
+  return (
+    prev.id === next.id &&
+    prev.title === next.title &&
+    prev.price === next.price &&
+    prev.originalPrice === next.originalPrice &&
+    prev.stockStatus === next.stockStatus &&
+    prev.priority === next.priority &&
+    prev.context === next.context &&
+    prev.className === next.className &&
+    prev.selectedSize === next.selectedSize &&
+    prev.selectedColor === next.selectedColor &&
+    // Comparaison superficielle des tableaux
+    prev.images === next.images &&
+    prev.tags === next.tags &&
+    prev.availableColors === next.availableColors &&
+    prev.availableSizes === next.availableSizes
+    // Note: on ignore onViewMore et onCardClick car ce sont souvent des closures
+    // recréées à chaque rendu mais ayant le même effet fonctionnel
+  );
+});

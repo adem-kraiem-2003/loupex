@@ -23,15 +23,18 @@ interface LazyProductCardProps {
   onCardClick?: () => void;
 }
 
+// ✅ Options de l'observer extraites pour éviter la recréation de l'observer à chaque rendu
+const OBSERVER_OPTIONS = {
+  threshold: 0.1,
+  rootMargin: '100px' // Commencer le chargement 100px avant que l'élément soit visible
+};
+
 /**
  * ProductCard avec lazy loading via Intersection Observer
  * Charge le composant seulement quand il devient visible dans le viewport
  */
 export default function LazyProductCard(props: LazyProductCardProps) {
-  const { ref, isVisible } = useIntersectionObserver({
-    threshold: 0.1,
-    rootMargin: '100px' // Commencer le chargement 100px avant que l'élément soit visible
-  });
+  const { ref, isVisible } = useIntersectionObserver(OBSERVER_OPTIONS);
 
   if (!isVisible) {
     // Placeholder léger pendant que le composant n'est pas visible
