@@ -178,4 +178,44 @@ function ProductCard({
   );
 }
 
-export default React.memo(ProductCard);
+export default React.memo(ProductCard, (prev, next) => {
+  // ⚡ BOLT OPTIMIZATION: Ignore navigation/action callbacks to prevent
+  // unnecessary re-renders when parent components pass new arrow functions.
+  // We use explicit prop comparison to avoid re-renders on every parent render.
+
+  // 1. Core data comparison
+  if (
+    prev.id !== next.id ||
+    prev.title !== next.title ||
+    prev.price !== next.price ||
+    prev.originalPrice !== next.originalPrice ||
+    prev.stockStatus !== next.stockStatus ||
+    prev.category !== next.category ||
+    prev.context !== next.context ||
+    prev.selectedSize !== next.selectedSize ||
+    prev.selectedColor !== next.selectedColor ||
+    prev.priority !== next.priority ||
+    prev.className !== next.className
+  ) return false;
+
+  // 2. Images comparison (at least check the first image URL and length)
+  if (prev.images?.length !== next.images?.length) return false;
+  if (prev.images?.[0]?.image !== next.images?.[0]?.image) return false;
+
+  // 3. Simple array comparisons for tags and colors (fast loop)
+  const prevTags = prev.tags || [];
+  const nextTags = next.tags || [];
+  if (prevTags.length !== nextTags.length) return false;
+  for (let i = 0; i < prevTags.length; i++) {
+    if (prevTags[i] !== nextTags[i]) return false;
+  }
+
+  const prevColors = prev.availableColors || [];
+  const nextColors = next.availableColors || [];
+  if (prevColors.length !== nextColors.length) return false;
+  for (let i = 0; i < prevColors.length; i++) {
+    if (prevColors[i] !== nextColors[i]) return false;
+  }
+
+  return true;
+});
