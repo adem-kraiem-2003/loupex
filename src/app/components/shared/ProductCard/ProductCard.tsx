@@ -28,9 +28,9 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   priority?: boolean;
-  onAddToCart?: () => void;
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onAddToCart?: (id: string) => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
   className?: string;
 }
 
@@ -76,16 +76,20 @@ function ProductCard({
   }, [availableColors]);
 
   // Gérer le clic sur la carte
-  const handleCardClick = useCallback((e: React.MouseEvent) => {
+  const handleCardClickInner = useCallback((e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('button')) {
       return;
     }
     if (context === 'home' && onViewMore) {
-      onViewMore();
+      onViewMore(id);
     } else if (onCardClick) {
-      onCardClick();
+      onCardClick(id);
     }
-  }, [context, onViewMore, onCardClick]);
+  }, [context, onViewMore, onCardClick, id]);
+
+  const handleViewMore = useCallback(() => {
+    onViewMore?.(id);
+  }, [onViewMore, id]);
 
   const handleBuyNow = useCallback(() => {
     router.push(`/product?id=${id}`);
@@ -101,7 +105,7 @@ function ProductCard({
       className={`bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 overflow-hidden group flex flex-col ${
         (context !== 'home' || !onViewMore) ? 'cursor-pointer' : ''
       } ${className}`}
-      onClick={handleCardClick}
+      onClick={handleCardClickInner}
     >
       {/* Image avec carousel */}
       <ProductCardImage
@@ -168,7 +172,7 @@ function ProductCard({
           <ProductCardButtons
             isOutOfStock={isOutOfStock}
             context={context}
-            onViewMore={onViewMore}
+            onViewMore={handleViewMore}
             onBuyNow={handleBuyNow}
             onAddToCart={handleAddToCartClick}
           />
