@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import ProductCard from '../shared/ProductCard';
 import { generateProductTags } from '@/app/utils/productUtils';
 
@@ -21,6 +21,10 @@ interface SimilarProductsProps {
 const MemoizedProductCard = memo(ProductCard);
 
 export default function SimilarProducts({ products }: SimilarProductsProps) {
+  const handleCardClick = useCallback((id: string) => {
+    window.location.href = `/product?id=${id}`;
+  }, []);
+
   if (products.length === 0) return null;
 
   return (
@@ -56,7 +60,7 @@ export default function SimilarProducts({ products }: SimilarProductsProps) {
                   availableColors={availableColors}
                   context="product"
                   tags={productTags}
-                  onCardClick={() => (window.location.href = `/product?id=${product._id}`)}
+                  onCardClick={handleCardClick}
                 />
               );
             })}
