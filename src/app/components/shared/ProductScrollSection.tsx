@@ -223,7 +223,7 @@ export default function ProductScrollSection({
                       availableColors={product.processedColors}
                       category={product.category}
                       context="home"
-                      onViewMore={() => handleViewProduct(product._id)}
+                      onViewMore={handleViewProduct}
                       className="transform transition-all duration-300 hover:scale-[1.02]"
                     />
                   </div>
