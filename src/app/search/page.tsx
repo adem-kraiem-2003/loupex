@@ -32,6 +32,10 @@ interface Product {
 function SearchResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  const handleProductClick = React.useCallback((id: string) => {
+    router.push(`/product?id=${id}`);
+  }, [router]);
   const query = searchParams?.get('q') ?? '';
   const [loading, setLoading] = useState<boolean>(false);
   const [filtered, setFiltered] = useState<Product[]>([]);
@@ -136,8 +140,8 @@ function SearchResultsContent() {
                   stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
                   tags={productTags}
                   availableColors={availableColors}                  
-                  onViewMore={() => { router.push(`/product?id=${product._id}`); }}
-                  onCardClick={() => { router.push(`/product?id=${product._id}`); }}
+                  onViewMore={handleProductClick}
+                  onCardClick={handleProductClick}
                 />
               );
             })}
