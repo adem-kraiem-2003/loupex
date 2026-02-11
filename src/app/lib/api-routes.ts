@@ -138,26 +138,41 @@ export async function apiGet<T = unknown>(
   console.log('🌐 [apiGet] Fetching URL:', url);
   console.log('🌐 [apiGet] Base URL used:', getApiBaseUrl());
   
-  // Pour GET, on ne peut pas avoir de body - enlever les options qui incluent body
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { body: _, ...getOptions } = options;
+  // 🔧 FIX: Ajouter un timeout global de 30 secondes
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
   
-  const response = await fetch(url, {
-    ...DEFAULT_FETCH_OPTIONS,
-    method: 'GET',
-    ...getOptions,
-  });
+  try {
+    // Pour GET, on ne peut pas avoir de body - enlever les options qui incluent body
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { body: _, ...getOptions } = options;
+    
+    const response = await fetch(url, {
+      ...DEFAULT_FETCH_OPTIONS,
+      method: 'GET',
+      ...getOptions,
+      signal: controller.signal, // 🔧 FIX: Ajouter signal pour timeout
+    });
 
-  console.log('🌐 [apiGet] Response status:', response.status, response.ok ? '✅' : '❌');
+    console.log('🌐 [apiGet] Response status:', response.status, response.ok ? '✅' : '❌');
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('🌐 [apiGet] Response data preview:', JSON.stringify(data).slice(0, 200));
+    
+    return data;
+  } catch (error) {
+    // 🔧 FIX: Gérer erreur de timeout explicitement
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout (30s exceeded)');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId); // 🔧 FIX: Nettoyer le timeout
   }
-
-  const data = await response.json();
-  console.log('🌐 [apiGet] Response data preview:', JSON.stringify(data).slice(0, 200));
-  
-  return data;
 }
 
 /**
@@ -171,19 +186,34 @@ export async function apiPost<T = unknown>(
 ): Promise<T> {
   // Si l'endpoint est déjà une URL complète (commence par http), on l'utilise directement
   const url = endpoint.startsWith('http') ? endpoint : buildApiUrl(endpoint);
-  const response = await fetch(url, {
-    ...DEFAULT_FETCH_OPTIONS,
-    method: 'POST',
-    body: data ? JSON.stringify(data) : undefined,
-    ...options,
-  });
+  
+  // 🔧 FIX: Ajouter un timeout global de 30 secondes
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  
+  try {
+    const response = await fetch(url, {
+      ...DEFAULT_FETCH_OPTIONS,
+      method: 'POST',
+      body: data ? JSON.stringify(data) : undefined,
+      ...options,
+      signal: controller.signal, // 🔧 FIX: Ajouter signal pour timeout
+    });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({})) as { message?: string };
-    throw new Error(error.message || `API Error: ${response.status}`);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({})) as { message?: string };
+      throw new Error(error.message || `API Error: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout (30s exceeded)');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return response.json();
 }
 
 /**
@@ -197,18 +227,33 @@ export async function apiPut<T = unknown>(
 ): Promise<T> {
   // Si l'endpoint est déjà une URL complète (commence par http), on l'utilise directement
   const url = endpoint.startsWith('http') ? endpoint : buildApiUrl(endpoint);
-  const response = await fetch(url, {
-    ...DEFAULT_FETCH_OPTIONS,
-    method: 'PUT',
-    body: data ? JSON.stringify(data) : undefined,
-    ...options,
-  });
+  
+  // 🔧 FIX: Ajouter un timeout global de 30 secondes
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  
+  try {
+    const response = await fetch(url, {
+      ...DEFAULT_FETCH_OPTIONS,
+      method: 'PUT',
+      body: data ? JSON.stringify(data) : undefined,
+      ...options,
+      signal: controller.signal, // 🔧 FIX: Ajouter signal pour timeout
+    });
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout (30s exceeded)');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return response.json();
 }
 
 /**
@@ -221,17 +266,32 @@ export async function apiDelete<T = unknown>(
 ): Promise<T> {
   // Si l'endpoint est déjà une URL complète (commence par http), on l'utilise directement
   const url = endpoint.startsWith('http') ? endpoint : buildApiUrl(endpoint);
-  const response = await fetch(url, {
-    ...DEFAULT_FETCH_OPTIONS,
-    method: 'DELETE',
-    ...options,
-  });
+  
+  // 🔧 FIX: Ajouter un timeout global de 30 secondes
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  
+  try {
+    const response = await fetch(url, {
+      ...DEFAULT_FETCH_OPTIONS,
+      method: 'DELETE',
+      ...options,
+      signal: controller.signal, // 🔧 FIX: Ajouter signal pour timeout
+    });
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
+    }
+
+    return response.json();
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request timeout (30s exceeded)');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return response.json();
 }
 
 /**

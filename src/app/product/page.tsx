@@ -199,6 +199,10 @@ function SingleProductContent() {
     }
   }, [productId]);
 
+  // 🔧 FIX: Extraire product?.category et product?.similarProducts dans des refs stables
+  const productCategory = product?.category;
+  const productSimilarProducts = product?.similarProducts;
+
   const fetchSimilarProducts = useCallback(async () => {
     try {
       interface SingleProductResponse {
@@ -211,10 +215,10 @@ function SingleProductContent() {
       }
       
       // ✅ Si l'admin a choisi des produits similaires, les récupérer
-      if (product?.similarProducts && product.similarProducts.length > 0) {
+      if (productSimilarProducts && productSimilarProducts.length > 0) {
         const similarProductsData: Product[] = [];
         
-        for (const id of product.similarProducts.slice(0, 4)) {
+        for (const id of productSimilarProducts.slice(0, 4)) {
           try {
             const data = await apiGet<SingleProductResponse>(API_ROUTES.PRODUCTS.GET_BY_ID(id));
             if (data.success && data.data) {
@@ -230,7 +234,8 @@ function SingleProductContent() {
       }
       
       // ✅ Sinon, fallback: produits de la même catégorie
-      const data = await apiGet<ProductsResponse | Product[]>(`${API_ROUTES.PRODUCTS.LIST()}?category=${product?.category}&limit=4`);
+      if (!productCategory) return; // 🔧 FIX: Sortir si pas de catégorie
+      const data = await apiGet<ProductsResponse | Product[]>(`${API_ROUTES.PRODUCTS.LIST()}?category=${productCategory}&limit=4`);
       const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
         !Array.isArray(res) && typeof res === 'object';
       
@@ -242,16 +247,19 @@ function SingleProductContent() {
     } catch (error) {
       logger.error('Fetch similar products failed', error, '[Product]');
     }
-  }, [product?.category, product?.similarProducts, productId]);
+  }, [productCategory, productSimilarProducts, productId]); // 🔧 FIX: Dépendances primitives uniquement
 
   useEffect(() => {
     if (productId) fetchProduct();
   }, [productId, fetchProduct]);
 
   useEffect(() => {
-    // ✅ Déclencher quand on a le produit (pour similarProducts choisis ou catégorie)
-    if (product) fetchSimilarProducts();
-  }, [product, fetchSimilarProducts]);
+    // 🔧 FIX: Ne dépendre QUE de productCategory et productSimilarProducts (primitives)
+    // Ne PAS dépendre de product (objet) pour éviter boucle infinie
+    if (productCategory || productSimilarProducts) {
+      fetchSimilarProducts();
+    }
+  }, [productCategory, productSimilarProducts, fetchSimilarProducts]); // 🔧 FIX: Dépendances stables
 
   // ✅ P2: Computed values mémorisés pour éviter recalculs
   const requiresColorSelection = useMemo(() => 

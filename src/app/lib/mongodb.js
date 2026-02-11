@@ -3,8 +3,11 @@ import { MongoClient } from "mongodb";
 const uri = process.env.MONGODB_URI;
 const options = {
   maxPoolSize: 10, // Maintain up to 10 socket connections
-  serverSelectionTimeoutMS: 5000, // Keep trying to send operations for 5 seconds
+  serverSelectionTimeoutMS: 30000, // 🔧 FIX: 30s au lieu de 5s pour production
   socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
+  connectTimeoutMS: 30000, // 🔧 FIX: Timeout de connexion initiale
+  retryWrites: true, // 🔧 FIX: Retry automatique des écritures
+  retryReads: true, // 🔧 FIX: Retry automatique des lectures
 };
 
 let client;

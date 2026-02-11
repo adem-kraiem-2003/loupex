@@ -40,10 +40,11 @@ export function useHomeData(): HomeData {
 
     async function fetchHomeData() {
       try {
-        // Fetch en parallèle pour optimiser les performances
+        // 🔧 FIX: Respecter les Cache-Control headers de l'API (1h cache)
+        // Supprimer 'cache: no-store' pour permettre le cache navigateur
         const [vrVenteRes, productsRes] = await Promise.all([
-          fetch('/api/vrvente', { cache: 'no-store' }),
-          fetch('/api/products?limit=50&sort=createdAt&order=desc', { cache: 'no-store' }),
+          fetch('/api/vrvente'), // Respecte Cache-Control: 5min
+          fetch('/api/products?limit=50&sort=createdAt&order=desc'), // Respecte Cache-Control: 1h
         ]);
 
         if (!isMounted) return;

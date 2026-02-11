@@ -3,6 +3,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { API_ROUTES, apiGet } from "../lib/api-routes";
+import { 
+  getCachedData, 
+  setCachedData, 
+  isCacheValid,
+  CACHE_CONFIG 
+} from "../lib/cache-utils";
 
 interface Product {
   _id: string;
@@ -15,26 +21,50 @@ interface Product {
   colors?: string[];
 }
 
-// ✅ Cache simple pour éviter les refetch inutiles
-let cachedProducts: Product[] | null = null;
-let cachedVrVente: Product[] | null = null;
-let cacheTimestamp = 0;
-const CACHE_DURATION = 60000; // 1 minute
-
 export function useProducts() {
-  const [products, setProducts] = useState<Product[]>(cachedProducts || []);
-  const [vrVente, setVrVente] = useState<Product[]>(cachedVrVente || []);
-  const [loading, setLoading] = useState(!cachedProducts);
+  // 🔧 Initialiser depuis sessionStorage si disponible et valide
+  const [products, setProducts] = useState<Product[]>(() => {
+    if (isCacheValid(CACHE_CONFIG.KEYS.PRODUCTS, CACHE_CONFIG.DURATIONS.PRODUCTS)) {
+      return getCachedData<Product[]>(CACHE_CONFIG.KEYS.PRODUCTS) || [];
+    }
+    return [];
+  });
+  
+  const [vrVente, setVrVente] = useState<Product[]>(() => {
+    if (isCacheValid(CACHE_CONFIG.KEYS.VRVENTE, CACHE_CONFIG.DURATIONS.VRVENTE)) {
+      return getCachedData<Product[]>(CACHE_CONFIG.KEYS.VRVENTE) || [];
+    }
+    return [];
+  });
+  
+  const [loading, setLoading] = useState(() => {
+    // Loading = false si les deux caches sont valides
+    return !(
+      isCacheValid(CACHE_CONFIG.KEYS.PRODUCTS, CACHE_CONFIG.DURATIONS.PRODUCTS) &&
+      isCacheValid(CACHE_CONFIG.KEYS.VRVENTE, CACHE_CONFIG.DURATIONS.VRVENTE)
+    );
+  });
+  
   const [error, setError] = useState<string | null>(null);
 
   const fetchProducts = useCallback(async () => {
-    // ✅ Vérifier le cache d'abord
-    const now = Date.now();
-    if (cachedProducts && cachedVrVente && (now - cacheTimestamp) < CACHE_DURATION) {
-      setProducts(cachedProducts);
-      setVrVente(cachedVrVente);
-      setLoading(false);
-      return;
+    // ✅ Vérifier le cache sessionStorage
+    const cacheValid = 
+      isCacheValid(CACHE_CONFIG.KEYS.PRODUCTS, CACHE_CONFIG.DURATIONS.PRODUCTS) &&
+      isCacheValid(CACHE_CONFIG.KEYS.VRVENTE, CACHE_CONFIG.DURATIONS.VRVENTE);
+    
+    if (cacheValid) {
+      const cachedProducts = getCachedData<Product[]>(CACHE_CONFIG.KEYS.PRODUCTS);
+      const cachedVrVente = getCachedData<Product[]>(CACHE_CONFIG.KEYS.VRVENTE);
+      
+      if (cachedProducts && cachedVrVente) {
+        console.log('📦 [useProducts] Loaded from cache (valid for ' + 
+          Math.round(CACHE_CONFIG.DURATIONS.PRODUCTS / 60000) + 'min)');
+        setProducts(cachedProducts);
+        setVrVente(cachedVrVente);
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -45,7 +75,9 @@ export function useProducts() {
         data?: Product[];
       }
       
-      // Fetch en parallèle: produits + VRVente
+      console.log('🌐 [useProducts] Fetching from API...');
+      
+      // Fetch en parallèle: produits + VRVente (respecte Cache-Control HTTP)
       const [productsData, vrVenteData] = await Promise.all([
         apiGet<ProductsResponse | Product[]>(API_ROUTES.PRODUCTS.LIST() + '?limit=50'),
         apiGet<VRVenteResponse>(API_ROUTES.VRVENTE.GET()).catch(() => ({ data: [] as Product[] })),
@@ -59,16 +91,19 @@ export function useProducts() {
         : (isProductsResponse(productsData) ? productsData.data || [] : []);
       const vrVenteList = vrVenteData.data || [];
       
-      // ✅ Mettre en cache
-      cachedProducts = productList;
-      cachedVrVente = vrVenteList;
-      cacheTimestamp = now;
+      // 🔧 Mettre en cache dans sessionStorage avec le système centralisé
+      setCachedData(CACHE_CONFIG.KEYS.PRODUCTS, productList);
+      setCachedData(CACHE_CONFIG.KEYS.VRVENTE, vrVenteList);
       
       setProducts(productList);
       setVrVente(vrVenteList);
+      
+      console.log('✅ [useProducts] Data cached (expires in ' + 
+        Math.round(CACHE_CONFIG.DURATIONS.PRODUCTS / 60000) + 'min)');
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch products';
       setError(errorMessage);
+      console.error('❌ [useProducts] Error:', errorMessage);
     } finally {
       setLoading(false);
     }
