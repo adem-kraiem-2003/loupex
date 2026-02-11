@@ -96,9 +96,11 @@ export default function CategoryPage({
   
   const [displayCount, setDisplayCount] = useState(8); // Pagination - réduit pour LCP rapide
 
-  // ✅ useRef pour éviter les fetch multiples pour la même configuration
-  const lastFetchedKey = useRef<string>('');
+  // ✅ Clé stable pour les categoryFilters
   const categoryFiltersKey = useMemo(() => categoryFilters.join(','), [categoryFilters]);
+  
+  // ✅ Ref pour éviter les fetch en double pendant le même cycle
+  const fetchInProgress = useRef<boolean>(false);
 
   // Fonction de filtrage par genre ET tri - Pure function, pas de dépendances externes
   const applyFiltersAndSort = useCallback((list: Product[], sortBy: string, gender: 'all' | 'homme' | 'femme') => {
@@ -160,10 +162,17 @@ export default function CategoryPage({
 
   // ✅ OPTIMISATION: Fetch une seule fois par configuration de catégorie
   useEffect(() => {
-    // Éviter les fetch multiples pour la même configuration
-    if (lastFetchedKey.current === categoryFiltersKey) return;
+    // Éviter les fetch en double pendant le même cycle
+    if (fetchInProgress.current) return;
+    
+    // AbortController pour annuler le fetch si le composant est démonté
+    const abortController = new AbortController();
+    let timeoutId: NodeJS.Timeout | null = null;
+    let isMounted = true;
 
     const fetchProducts = async () => {
+      fetchInProgress.current = true;
+      
       try {
         setLoading(true);
         
@@ -172,10 +181,26 @@ export default function CategoryPage({
           data?: Product[];
         }
         
+        // ✅ Timeout de sécurité (15 secondes) pour éviter les promesses qui ne se résolvent jamais
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => {
+            reject(new Error('Timeout: API request took too long'));
+          }, 15000);
+        });
+        
         // ✅ Fetch TOUS les produits une fois, avec cache navigateur
         const url = `${API_ROUTES.PRODUCTS.LIST()}?limit=100`;
         
-        const json = await apiGet<ApiResponse | Product[]>(url);
+        const fetchPromise = apiGet<ApiResponse | Product[]>(url);
+        
+        // Race entre le fetch et le timeout
+        const json = await Promise.race([fetchPromise, timeoutPromise]);
+        
+        // Annuler le timeout si le fetch a réussi
+        if (timeoutId) clearTimeout(timeoutId);
+
+        // Vérifier si le composant est toujours monté
+        if (!isMounted) return;
 
         const isApiResponse = (res: ApiResponse | Product[]): res is ApiResponse => 
           !Array.isArray(res) && typeof res === 'object';
@@ -189,17 +214,36 @@ export default function CategoryPage({
             : allProducts.filter((p: Product) => categoryFilters.includes(p.category));
 
           setProducts(filtered);
-          lastFetchedKey.current = categoryFiltersKey;
+        } else {
+          // Réponse API invalide - définir un tableau vide
+          console.warn('⚠️ [CategoryPage] Réponse API invalide:', json);
+          setProducts([]);
         }
       } catch (e) {
         console.error('❌ [CategoryPage] Erreur:', e);
+        // En cas d'erreur, définir un tableau vide pour sortir du loading
+        if (isMounted) {
+          setProducts([]);
+        }
       } finally {
-        setLoading(false);
+        // ✅ GARANTIE: loading passe TOUJOURS à false
+        if (isMounted) {
+          setLoading(false);
+        }
+        fetchInProgress.current = false;
       }
     };
 
     fetchProducts();
-  }, [categoryFiltersKey]); // ✅ Dépendance stable: seulement categoryFilters
+    
+    // Cleanup: annuler le fetch et le timeout si le composant est démonté
+    return () => {
+      isMounted = false;
+      abortController.abort();
+      if (timeoutId) clearTimeout(timeoutId);
+      fetchInProgress.current = false;
+    };
+  }, [categoryFiltersKey, categoryFilters]); // ✅ Dépendances stables
 
   // ✅ OPTIMISATION: Filtrage et tri via useMemo (pas de setState)
   const filteredProducts = useMemo(() => {
