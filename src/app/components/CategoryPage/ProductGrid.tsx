@@ -91,8 +91,8 @@ function ProductGrid({
             context="category"
             category={product.category}
             priority={isPriority}
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
           />
         ) : (
           <LazyProductCard
@@ -106,8 +106,8 @@ function ProductGrid({
             tags={productTags[product._id] || []}
             availableColors={productColors[product._id] || []}
             context="category"
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
           />
         );
       })}
