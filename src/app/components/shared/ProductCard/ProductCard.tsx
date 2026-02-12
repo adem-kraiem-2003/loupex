@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useCallback } from 'react';
+import React, { memo, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ProductCardImage from './ProductCardImage';
 import ProductCardTitle from './ProductCardTitle';
@@ -28,9 +28,10 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   priority?: boolean;
-  onAddToCart?: () => void;
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onAddToCart?: (id: string) => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
+  onBuyNow?: (id: string) => void;
   className?: string;
 }
 
@@ -50,6 +51,8 @@ function ProductCard({
   priority = false,
   onViewMore,
   onCardClick,
+  onAddToCart,
+  onBuyNow,
   className = ''
 }: ProductCardProps) {
   const router = useRouter();
@@ -81,20 +84,28 @@ function ProductCard({
       return;
     }
     if (context === 'home' && onViewMore) {
-      onViewMore();
+      onViewMore(id);
     } else if (onCardClick) {
-      onCardClick();
+      onCardClick(id);
     }
-  }, [context, onViewMore, onCardClick]);
+  }, [id, context, onViewMore, onCardClick]);
 
-  const handleBuyNow = useCallback(() => {
-    router.push(`/product?id=${id}`);
-  }, [router, id]);
+  const handleBuyNow = useCallback((productId: string) => {
+    if (onBuyNow) {
+      onBuyNow(productId);
+    } else {
+      router.push(`/product?id=${productId}`);
+    }
+  }, [router, onBuyNow]);
 
   // Rediriger vers la page produit pour sélection
-  const handleAddToCartClick = useCallback(() => {
-    router.push(`/product?id=${id}`);
-  }, [router, id]);
+  const handleAddToCartClick = useCallback((productId: string) => {
+    if (onAddToCart) {
+      onAddToCart(productId);
+    } else {
+      router.push(`/product?id=${productId}`);
+    }
+  }, [router, onAddToCart]);
 
   return (
     <div
@@ -166,6 +177,7 @@ function ProductCard({
 
         <div className="mt-auto">
           <ProductCardButtons
+            id={id}
             isOutOfStock={isOutOfStock}
             context={context}
             onViewMore={onViewMore}
@@ -178,4 +190,4 @@ function ProductCard({
   );
 }
 
-export default React.memo(ProductCard);
+export default memo(ProductCard);

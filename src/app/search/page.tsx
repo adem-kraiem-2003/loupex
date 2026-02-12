@@ -3,7 +3,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, Suspense, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '../components/shared/ProductCard'; // ajuste le chemin si besoin
 import Footer from '../components/Footer';
@@ -36,6 +36,31 @@ function SearchResultsContent() {
   const [loading, setLoading] = useState<boolean>(false);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  // ✅ Navigation mémoïsée
+  const viewProduct = useCallback((productId: string) => {
+    router.push(`/product?id=${productId}`);
+  }, [router]);
+
+  // ✅ Pré-calculer les tags et couleurs pour éviter les calculs pendant le rendu
+  const productTagsMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    filtered.forEach(p => {
+      map[p._id] = generateProductTags({
+        createdAt: p.createdAt,
+        isPromotion: Boolean(p.originalPrice)
+      });
+    });
+    return map;
+  }, [filtered]);
+
+  const productColorsMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    filtered.forEach(p => {
+      map[p._id] = extractColorsFromProduct(p.colors);
+    });
+    return map;
+  }, [filtered]);
 
   useEffect(() => {
     if (!query) {
@@ -123,8 +148,6 @@ function SearchResultsContent() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filtered.map(product => {
-              const productTags = generateProductTags({ createdAt: product.createdAt, isPromotion: Boolean(product.originalPrice) });
-              const availableColors = extractColorsFromProduct(product.colors);
               return (
                 <ProductCard
                   key={product._id}
@@ -134,10 +157,10 @@ function SearchResultsContent() {
                   originalPrice={product.originalPrice}
                   images={product.images}
                   stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
-                  tags={productTags}
-                  availableColors={availableColors}                  
-                  onViewMore={() => { router.push(`/product?id=${product._id}`); }}
-                  onCardClick={() => { router.push(`/product?id=${product._id}`); }}
+                  tags={productTagsMap[product._id]}
+                  availableColors={productColorsMap[product._id]}
+                  onViewMore={viewProduct}
+                  onCardClick={viewProduct}
                 />
               );
             })}
