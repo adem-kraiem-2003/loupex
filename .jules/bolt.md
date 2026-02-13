@@ -1,0 +1,3 @@
+## 2025-05-15 - [IntersectionObserver churn and unstable rendering in the product catalog]
+**Learning:** In the product catalog, `LazyProductCard` was using an inline object literal for `IntersectionObserver` options, which were passed to `useIntersectionObserver`. This hook had a `useEffect` depending on that object, causing the observer to be destroyed and recreated on every render. Combined with non-memoized callbacks in `CategoryPage`, this triggered a cascade of unnecessary re-renders and observer churn across the entire product grid.
+**Action:** Always memoize callback functions passed to heavy components like `ProductGrid`. Stabilize `IntersectionObserver` options by defining them outside the component or using primitive dependencies in the hook's `useEffect`.

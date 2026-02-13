@@ -117,14 +117,28 @@ function ProductGrid({
 
 // ✅ memo avec comparateur optimisé pour éviter re-renders inutiles
 export default memo(ProductGrid, (prev, next) => {
-  // Comparaison rapide par IDs
-  const prevIds = prev.products.map(p => p._id).join(',');
-  const nextIds = next.products.map(p => p._id).join(',');
+  // 1. Vérifier les callbacks et messages simples
+  if (
+    prev.emptyMessage !== next.emptyMessage ||
+    prev.onViewProduct !== next.onViewProduct ||
+    prev.onClearFilters !== next.onClearFilters ||
+    prev.productTags !== next.productTags ||
+    prev.productColors !== next.productColors
+  ) {
+    return false;
+  }
+
+  // 2. Vérifier la longueur de la liste
+  if (prev.products.length !== next.products.length) {
+    return false;
+  }
+
+  // 3. Comparaison rapide par IDs via une boucle (plus performant que map + join)
+  for (let i = 0; i < prev.products.length; i++) {
+    if (prev.products[i]._id !== next.products[i]._id) {
+      return false;
+    }
+  }
   
-  return (
-    prevIds === nextIds &&
-    prev.emptyMessage === next.emptyMessage &&
-    prev.onViewProduct === next.onViewProduct &&
-    prev.onClearFilters === next.onClearFilters
-  );
+  return true;
 });

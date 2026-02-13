@@ -1,8 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { memo } from 'react';
 import ProductCard from '../ProductCard';
 import { useIntersectionObserver } from '@/app/hooks/useIntersectionObserver';
+
+// ✅ Options stables définies hors du composant pour éviter le churn de l'observer
+const INTERSECTION_OPTIONS = {
+  threshold: 0.1,
+  rootMargin: '100px' // Commencer le chargement 100px avant que l'élément soit visible
+};
 
 interface ProductImage {
   color: string;
@@ -27,11 +33,8 @@ interface LazyProductCardProps {
  * ProductCard avec lazy loading via Intersection Observer
  * Charge le composant seulement quand il devient visible dans le viewport
  */
-export default function LazyProductCard(props: LazyProductCardProps) {
-  const { ref, isVisible } = useIntersectionObserver({
-    threshold: 0.1,
-    rootMargin: '100px' // Commencer le chargement 100px avant que l'élément soit visible
-  });
+const LazyProductCard = (props: LazyProductCardProps) => {
+  const { ref, isVisible } = useIntersectionObserver(INTERSECTION_OPTIONS);
 
   if (!isVisible) {
     // Placeholder léger pendant que le composant n'est pas visible
@@ -48,4 +51,6 @@ export default function LazyProductCard(props: LazyProductCardProps) {
       <ProductCard {...props} />
     </div>
   );
-}
+};
+
+export default memo(LazyProductCard);
