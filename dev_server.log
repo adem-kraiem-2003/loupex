@@ -1,0 +1,61 @@
+
+> loupex@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.7
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.0.2:3000
+
+ ✓ Starting...
+ ✓ Ready in 2s
+ ○ Compiling /catalogue ...
+ ✓ Compiled /catalogue in 23.6s (4698 modules)
+Image with src "/56.png" is using quality "90" which is not configured in images.qualities. This config will be required starting in Next.js 16.
+Read more: https://nextjs.org/docs/messages/next-image-unconfigured-qualities
+ GET /catalogue 200 in 24959ms
+ ⚠ The "images.domains" configuration is deprecated. Please use "images.remotePatterns" configuration instead.
+ ○ Compiling /api/products ...
+ ✓ Compiled /api/products in 4.7s (5003 modules)
+ ⨯ Error: Veuillez ajouter MONGODB_URI dans votre fichier .env.local
+    at eval (src/app/lib/mongodb.js:17:9)
+    at <unknown> (rsc)/./src/app/lib/mongodb.js (/app/.next/server/app/api/products/route.js:76:1)
+    at eval (webpack-internal:///(rsc)/./src/app/api/products/route.js:6:70)
+    at <unknown> (rsc)/./src/app/api/products/route.js (/app/.next/server/app/api/products/route.js:43:1)
+    at __webpack_exec__ (.next/server/app/api/products/route.js:206:39)
+    at <unknown> (.next/server/app/api/products/route.js:207:134)
+    at <unknown> (.next/server/app/api/products/route.js:207:47)
+    at Object.<anonymous> (.next/server/app/api/products/route.js:210:3)
+  15 |
+  16 | if (!process.env.MONGODB_URI) {
+> 17 |   throw new Error("Veuillez ajouter MONGODB_URI dans votre fichier .env.local");
+     |         ^
+  18 | }
+  19 |
+  20 | if (process.env.NODE_ENV === "development") { {
+  page: '/api/products'
+}
+ ⨯ Error: Veuillez ajouter MONGODB_URI dans votre fichier .env.local
+    at eval (src/app/lib/mongodb.js:17:9)
+    at <unknown> (rsc)/./src/app/lib/mongodb.js (/app/.next/server/app/api/auth/[...nextauth]/route.js:65:1)
+    at eval (webpack-internal:///(rsc)/./src/app/lib/auth.ts:7:66)
+    at <unknown> (rsc)/./src/app/lib/auth.ts (/app/.next/server/app/api/auth/[...nextauth]/route.js:54:1)
+    at eval (webpack-internal:///(rsc)/./src/app/api/auth/[...nextauth]/route.ts:8:67)
+    at <unknown> (rsc)/./src/app/api/auth/[...nextauth]/route.ts (/app/.next/server/app/api/auth/[...nextauth]/route.js:43:1)
+    at __webpack_exec__ (.next/server/app/api/auth/[...nextauth]/route.js:283:39)
+    at <unknown> (.next/server/app/api/auth/[...nextauth]/route.js:284:501)
+    at <unknown> (.next/server/app/api/auth/[...nextauth]/route.js:284:47)
+    at Object.<anonymous> (.next/server/app/api/auth/[...nextauth]/route.js:287:3)
+  15 |
+  16 | if (!process.env.MONGODB_URI) {
+> 17 |   throw new Error("Veuillez ajouter MONGODB_URI dans votre fichier .env.local");
+     |         ^
+  18 | }
+  19 |
+  20 | if (process.env.NODE_ENV === "development") { {
+  page: '/api/auth/session'
+}
+ GET /api/products?limit=100 500 in 5362ms
+ GET /api/auth/session 500 in 5575ms
+ GET /catalogue 200 in 844ms
+ ○ Compiling /_error ...
+ ✓ Compiled /_error in 3.4s (5375 modules)

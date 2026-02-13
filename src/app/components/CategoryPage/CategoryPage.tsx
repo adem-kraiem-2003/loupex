@@ -285,9 +285,11 @@ export default function CategoryPage({
 
   // Vérifier s'il y a plus de produits à charger
   const hasMore = displayCount < filteredProducts.length;
-  const viewProduct = (productId: string): void => {
+
+  // ✅ Mémoriser le callback de navigation pour éviter de re-render ProductGrid
+  const viewProduct = useCallback((productId: string): void => {
     router.push(`/product?id=${productId}`);
-  };
+  }, [router]);
 
 
   if (loading) {

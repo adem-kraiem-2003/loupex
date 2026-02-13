@@ -15,6 +15,8 @@ export function useIntersectionObserver(
   const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  const { threshold, rootMargin } = options;
+
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -22,7 +24,7 @@ export function useIntersectionObserver(
         // Optionnel: cesser d'observer une fois visible
         observer.unobserve(entry.target);
       }
-    }, options);
+    }, { threshold, rootMargin });
 
     const currentRef = ref.current;
     if (currentRef) {
@@ -34,7 +36,7 @@ export function useIntersectionObserver(
         observer.unobserve(currentRef);
       }
     };
-  }, [options]);
+  }, [threshold, rootMargin]);
 
   return { ref, isVisible };
 }
