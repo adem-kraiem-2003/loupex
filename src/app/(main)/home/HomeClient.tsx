@@ -7,18 +7,28 @@ import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
 import { useHomeData } from "../../hooks/useHomeData";
 
+interface HomeClientProps {
+  initialData?: {
+    nouveautes: any[];
+    promotions: any[];
+    vrVente: any[];
+  };
+}
+
 /**
  * Client Component pour la page d'accueil
- * Utilise le hook useHomeData pour récupérer les données depuis les APIs
+ * Utilise les données initiales fournies par le Server Component
+ * pour éliminer le temps de chargement côté client.
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+export default function HomeClient({ initialData }: HomeClientProps) {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
-  if (isLoading) {
+  // Si on a des données initiales, on ne montre pas le loader
+  if (isLoading && !initialData) {
     return <HomeLoading />;
   }
 
-  if (error) {
+  if (error && !initialData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
