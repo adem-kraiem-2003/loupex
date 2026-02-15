@@ -91,8 +91,8 @@ function ProductGrid({
             context="category"
             category={product.category}
             priority={isPriority}
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
           />
         ) : (
           <LazyProductCard
@@ -106,8 +106,8 @@ function ProductGrid({
             tags={productTags[product._id] || []}
             availableColors={productColors[product._id] || []}
             context="category"
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
           />
         );
       })}
@@ -117,14 +117,21 @@ function ProductGrid({
 
 // ✅ memo avec comparateur optimisé pour éviter re-renders inutiles
 export default memo(ProductGrid, (prev, next) => {
-  // Comparaison rapide par IDs
-  const prevIds = prev.products.map(p => p._id).join(',');
-  const nextIds = next.products.map(p => p._id).join(',');
+  // 1. Vérifier la longueur
+  if (prev.products.length !== next.products.length) return false;
   
+  // 2. Vérifier les IDs (ordre et contenu) avec une boucle for efficace (O(n))
+  // évite map().join() qui crée des objets intermédiaires
+  for (let i = 0; i < prev.products.length; i++) {
+    if (prev.products[i]._id !== next.products[i]._id) return false;
+  }
+
+  // 3. Vérifier les autres props importantes
   return (
-    prevIds === nextIds &&
     prev.emptyMessage === next.emptyMessage &&
     prev.onViewProduct === next.onViewProduct &&
-    prev.onClearFilters === next.onClearFilters
+    prev.onClearFilters === next.onClearFilters &&
+    prev.productTags === next.productTags &&
+    prev.productColors === next.productColors
   );
 });
