@@ -285,9 +285,15 @@ export default function CategoryPage({
 
   // Vérifier s'il y a plus de produits à charger
   const hasMore = displayCount < filteredProducts.length;
-  const viewProduct = (productId: string): void => {
+
+  // ✅ OPTIMISATION: Callbacks mémorisés pour éviter les re-renders des composants enfants
+  const viewProduct = useCallback((productId: string): void => {
     router.push(`/product?id=${productId}`);
-  };
+  }, [router]);
+
+  const handleLoadMore = useCallback(() => {
+    setDisplayCount(prev => prev + 12);
+  }, []);
 
 
   if (loading) {
@@ -325,7 +331,7 @@ export default function CategoryPage({
           <LoadMoreButton
             hasMore={hasMore}
             remainingCount={filteredProducts.length - displayCount}
-            onLoadMore={() => setDisplayCount(prev => prev + 12)}
+            onLoadMore={handleLoadMore}
           />
         </div>
       </div>

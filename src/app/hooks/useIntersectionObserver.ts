@@ -15,6 +15,12 @@ export function useIntersectionObserver(
   const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  // ✅ Optimisation: utiliser des valeurs primitives pour éviter la recréation de l'observer
+  // si un objet littéral est passé en options.
+  const threshold = Array.isArray(options.threshold)
+    ? options.threshold.join(',')
+    : options.threshold;
+
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -22,7 +28,12 @@ export function useIntersectionObserver(
         // Optionnel: cesser d'observer une fois visible
         observer.unobserve(entry.target);
       }
-    }, options);
+    }, {
+      threshold: typeof threshold === 'string'
+        ? threshold.split(',').map(Number)
+        : threshold,
+      rootMargin: options.rootMargin
+    });
 
     const currentRef = ref.current;
     if (currentRef) {
@@ -34,7 +45,7 @@ export function useIntersectionObserver(
         observer.unobserve(currentRef);
       }
     };
-  }, [options]);
+  }, [threshold, options.rootMargin]);
 
   return { ref, isVisible };
 }
