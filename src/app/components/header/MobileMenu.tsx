@@ -3,6 +3,7 @@
 import { Search, X, ChevronDown } from 'lucide-react';
 import SocialLinks from '../shared/SocialLinks';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import UserMenu from './UserMenu';
 
@@ -88,22 +89,22 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
         {/* Navigation - Sans scroll */}
         <nav className="flex-1 px-5 py-4">
           <div className="space-y-2">
-            <a 
+            <Link
               href="/collection"
               className="group flex items-center gap-3 text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
               <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
               <span className="group-hover:translate-x-0.5 transition-transform duration-200">Découvrez Notre Collection</span>
-            </a>
-            <a 
+            </Link>
+            <Link
               href="/home"
               className="group flex items-center gap-3 text-base font-medium text-gray-900 py-4 px-4 -mx-3 rounded-xl hover:bg-gray-50 transition-all duration-200 ease-in-out"
               onClick={toggleMenu}
             >
               <div className="w-2 h-2 bg-gray-900 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
               <span className="group-hover:translate-x-0.5 transition-transform duration-200">Accueil</span>
-            </a>
+            </Link>
             
             {/* Vêtements avec sous-menu */}
             <div className="rounded-xl overflow-hidden">
@@ -122,22 +123,22 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
               </button>
               <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openSubmenu === 'vetements' ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
                 <div className="pl-8 pb-2 space-y-1">
-                  <a 
+                  <Link
                     href="/Vetements?genre=homme"
                     className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
                     onClick={toggleMenu}
                   >
                     <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
                     Homme
-                  </a>
-                  <a 
+                  </Link>
+                  <Link
                     href="/Vetements?genre=femme"
                     className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
                     onClick={toggleMenu}
                   >
                     <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
                     Femme
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -159,22 +160,22 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
               </button>
               <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openSubmenu === 'chaussures' ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
                 <div className="pl-8 pb-2 space-y-1">
-                  <a 
+                  <Link
                     href="/Chaussures?genre=homme"
                     className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
                     onClick={toggleMenu}
                   >
                     <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
                     Homme
-                  </a>
-                  <a 
+                  </Link>
+                  <Link
                     href="/Chaussures?genre=femme"
                     className="flex items-center gap-2 py-3 px-4 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200"
                     onClick={toggleMenu}
                   >
                     <div className="w-1.5 h-1.5 bg-gray-400 rounded-full"></div>
                     Femme
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
