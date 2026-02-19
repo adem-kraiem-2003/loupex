@@ -13,7 +13,7 @@ interface Product {
   colors?: string[];
 }
 
-interface HomeData {
+export interface HomeData {
   nouveautes: Product[];
   promotions: Product[];
   vrVente: Product[];
@@ -23,55 +23,64 @@ interface HomeData {
 
 /**
  * Hook personnalisé pour récupérer les données de la page d'accueil
- * - VRVente : GET /api/vrvente
- * - Nouveautés & Promotions : GET /api/products (filtré côté client)
+ * ⚡ OPTIMISATION : Supporte l'hydratation SSR via initialData
+ * - Si initialData est fourni, le hook évite le fetch côté client.
+ *
+ * @param initialData - Données pré-chargées côté serveur (optionnel)
  */
-export function useHomeData(): HomeData {
-  const [data, setData] = useState<HomeData>({
-    nouveautes: [],
-    promotions: [],
-    vrVente: [],
-    isLoading: true,
-    error: null,
+export function useHomeData(initialData?: HomeData): HomeData {
+  // Initialisation immédiate avec initialData pour éviter le "flicker" de chargement
+  const [data, setData] = useState<HomeData>(() => {
+    if (initialData) {
+      return {
+        ...initialData,
+        isLoading: false,
+        error: null
+      };
+    }
+    return {
+      nouveautes: [],
+      promotions: [],
+      vrVente: [],
+      isLoading: true,
+      error: null,
+    };
   });
 
   useEffect(() => {
+    // ⚡ Bolt: Éviter le double-fetch si les données sont déjà là
+    if (initialData && initialData.nouveautes.length > 0) {
+      return;
+    }
+
     let isMounted = true;
 
     async function fetchHomeData() {
       try {
-        // 🔧 FIX: Respecter les Cache-Control headers de l'API (1h cache)
-        // Supprimer 'cache: no-store' pour permettre le cache navigateur
+        // Fallback fetch si pas de données initiales (ex: navigation directe ou erreur SSR)
         const [vrVenteRes, productsRes] = await Promise.all([
-          fetch('/api/vrvente'), // Respecte Cache-Control: 5min
-          fetch('/api/products?limit=50&sort=createdAt&order=desc'), // Respecte Cache-Control: 1h
+          fetch('/api/vrvente'),
+          fetch('/api/products?limit=50&sort=createdAt&order=desc'),
         ]);
 
         if (!isMounted) return;
 
-        // 1. Récupérer VRVente
         let vrVenteProducts: Product[] = [];
         if (vrVenteRes.ok) {
           const vrVenteData = await vrVenteRes.json();
           vrVenteProducts = vrVenteData.data || [];
         }
 
-        // 2. Récupérer tous les produits pour nouveautés et promotions
         let allProducts: Product[] = [];
         if (productsRes.ok) {
           const productsData = await productsRes.json();
           allProducts = productsData.data || [];
         }
 
-        // 3. Filtrer nouveautés (10 derniers produits)
         const nouveautes = allProducts.slice(0, 10);
-
-        // 4. Filtrer promotions (produits avec originalPrice > price)
         const promotions = allProducts.filter(
           (p) => p.originalPrice && p.originalPrice > p.price
         );
-
-        // 5. VRVente: si aucun configuré, fallback sur les 6 premiers produits
         const vrVente = vrVenteProducts.length > 0 ? vrVenteProducts : allProducts.slice(0, 6);
 
         if (isMounted) {
@@ -102,7 +111,7 @@ export function useHomeData(): HomeData {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   return data;
 }
