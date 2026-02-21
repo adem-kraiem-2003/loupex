@@ -3,7 +3,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '../components/shared/ProductCard'; // ajuste le chemin si besoin
 import Footer from '../components/Footer';
@@ -51,22 +51,23 @@ function SearchResultsContent() {
           success?: boolean;
           data?: Product[];
         }
-        const data = await apiGet<ProductsResponse | Product[]>(API_ROUTES.PRODUCTS.LIST());
+        // ✅ Bolt: Utilisation du paramètre search de l'API pour filtrer côté serveur
+        // Réduit le transfert de données et améliore la pertinence (recherche aussi dans tags et description)
+        const data = await apiGet<ProductsResponse | Product[]>(
+          `${API_ROUTES.PRODUCTS.LIST()}?search=${encodeURIComponent(query)}&limit=40`
+        );
+
         const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
           !Array.isArray(res) && typeof res === 'object';
         
-        if (!Array.isArray(data) && isApiResponse(data) && !data.success) {
+        if (!Array.isArray(data) && isApiResponse(data) && data.success === false) {
           setError('Impossible de charger les produits.');
           setFiltered([]);
           return;
         }
-        // filtrage côté client
-        const q = query.trim().toLowerCase();
+
         const products = Array.isArray(data) ? data : (isApiResponse(data) ? data.data || [] : []);
-        const results = (products || []).filter((p: Product) =>
-          p.name && p.name.toLowerCase().includes(q)
-        );
-        setFiltered(results);
+        setFiltered(products);
       } catch (err) {
         logger.error('Search products failed', err, '[Search]');
         setError('Erreur réseau.');
@@ -79,9 +80,14 @@ function SearchResultsContent() {
     fetchProducts();
   }, [query]);
 
-  const clearSearch = () => {
+  const clearSearch = useCallback(() => {
     router.push('/home'); // ou router.back()
-  };
+  }, [router]);
+
+  const handleProductClick = useCallback((id: string) => {
+    router.push(`/product?id=${id}`);
+  }, [router]);
+
   if (loading) {
       return (
         <CategorySkeleton />
@@ -136,8 +142,9 @@ function SearchResultsContent() {
                   stockStatus={product.quantity > 0 ? 'in-stock' : 'out-of-stock'}
                   tags={productTags}
                   availableColors={availableColors}                  
-                  onViewMore={() => { router.push(`/product?id=${product._id}`); }}
-                  onCardClick={() => { router.push(`/product?id=${product._id}`); }}
+                  // ✅ Bolt: Utilisation d'un handler stable pour éviter re-renders inutiles
+                  onViewMore={() => handleProductClick(product._id)}
+                  onCardClick={() => handleProductClick(product._id)}
                 />
               );
             })}

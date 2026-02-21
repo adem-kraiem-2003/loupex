@@ -26,7 +26,7 @@ export const DynamicProductScrollSection = dynamic(
 );
 
 export const DynamicProductCarousel = dynamic(
-  () => import('@/app/components/shared/productcasserool'),
+  () => import('@/app/components/shared/ProductCarousel'),
   {
     loading: () => (
       <div className="h-80 bg-gray-200 animate-pulse rounded" />

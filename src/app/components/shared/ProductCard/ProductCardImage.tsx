@@ -1,4 +1,4 @@
-import ProductCarousel from '../productcasserool';
+import ProductCarousel from '../ProductCarousel';
 
 interface ProductCardImageProps {
   images: string[];
