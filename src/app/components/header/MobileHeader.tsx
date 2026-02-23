@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import OptimizedImage from '../OptimizedImage';
+import Link from 'next/link';
 import { ShoppingBag, Menu } from 'lucide-react';
 import { useCart } from '@/app/hooks/useCart';
 
@@ -24,7 +25,7 @@ function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderProps) {
 
       {/* Logo au centre */}
       <div className="flex items-center">
-        <a href="/home" className="w-35 h-10 rounded-full flex items-center justify-center hover:bg-gray-50 transition-colors duration-200">
+        <Link href="/home" className="w-35 h-10 rounded-full flex items-center justify-center hover:bg-gray-50 transition-colors duration-200">
           <OptimizedImage
             src="/56.png"
             alt="Logo LOUPEX"
@@ -36,7 +37,7 @@ function MobileHeader({ toggleMenu, togglePanier }: MobileHeaderProps) {
             quality={90}
             className="object-contain font-heading"
           />
-        </a>
+        </Link>
       </div>
 
       {/* Icône panier à droite */}

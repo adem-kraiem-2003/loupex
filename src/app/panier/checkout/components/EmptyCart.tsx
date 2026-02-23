@@ -1,6 +1,7 @@
 
 
 import { ShoppingBag } from 'lucide-react';
+import Link from 'next/link';
 
 export default function EmptyCart() {
   return (
@@ -14,14 +15,14 @@ export default function EmptyCart() {
           <p className="text-gray-600 mb-8">
             Votre panier est vide. Ajoutez des produits avant de passer commande.
           </p>
-          <a 
+          <Link
             href="/collection" 
             className="inline-block bg-gray-900 text-white px-8 py-4 rounded-xl 
               hover:bg-gray-800 transition-all duration-300 font-semibold shadow-lg 
               hover:shadow-xl transform hover:-translate-y-0.5"
           >
             Voir nos produits
-          </a>
+          </Link>
         </div>
       </div>
     </div>
