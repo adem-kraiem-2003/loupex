@@ -5,20 +5,25 @@ import AnimatedPage from "../../components/AnimatedPage";
 import HeroSection from "../../components/herosection";
 import { DynamicProductScrollSection } from "../../lib/dynamic-imports";
 import HomeLoading from "./loading";
-import { useHomeData } from "../../hooks/useHomeData";
+import { useHomeData, HomeDataInitial } from "../../hooks/useHomeData";
+
+interface HomeClientProps {
+  initialData?: HomeDataInitial;
+}
 
 /**
  * Client Component pour la page d'accueil
- * Utilise le hook useHomeData pour récupérer les données depuis les APIs
+ * ✅ Supporte initialData pour l'hydratation immédiate
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+export default function HomeClient({ initialData }: HomeClientProps) {
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
-  if (isLoading) {
+  // Afficher le loading uniquement si on n'a pas de données (ni SSR, ni client)
+  if (isLoading && !initialData) {
     return <HomeLoading />;
   }
 
-  if (error) {
+  if (error && !nouveautes.length) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
