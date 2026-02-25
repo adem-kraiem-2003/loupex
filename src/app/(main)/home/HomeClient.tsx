@@ -8,11 +8,34 @@ import HomeLoading from "./loading";
 import { useHomeData } from "../../hooks/useHomeData";
 
 /**
- * Client Component pour la page d'accueil
- * Utilise le hook useHomeData pour récupérer les données depuis les APIs
+ * Interface pour les données initiales (SSR)
  */
-export default function HomeClient() {
-  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData();
+interface Product {
+  _id: string;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  createdAt?: string;
+  images: { color: string; image: string }[];
+  quantity?: number;
+  colors?: string[];
+}
+
+interface HomeClientProps {
+  initialData?: {
+    nouveautes: Product[];
+    promotions: Product[];
+    vrVente: Product[];
+  };
+}
+
+/**
+ * Client Component pour la page d'accueil
+ * ⚡ OPTIMISATION: Supporte l'hydratation immédiate via initialData
+ */
+export default function HomeClient({ initialData }: HomeClientProps) {
+  // Utilise le hook avec les données initiales fournies par le serveur
+  const { nouveautes, promotions, vrVente, isLoading, error } = useHomeData(initialData);
 
   if (isLoading) {
     return <HomeLoading />;
