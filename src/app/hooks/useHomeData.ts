@@ -2,6 +2,10 @@
 
 import { useState, useEffect } from 'react';
 
+/**
+ * Type local pour Product pour éviter les imports circulaires
+ * Doit rester synchronisé avec src/app/lib/server/getProducts.ts
+ */
 interface Product {
   _id: string;
   name: string;
@@ -23,25 +27,34 @@ interface HomeData {
 
 /**
  * Hook personnalisé pour récupérer les données de la page d'accueil
- * - VRVente : GET /api/vrvente
- * - Nouveautés & Promotions : GET /api/products (filtré côté client)
+ * ⚡ OPTIMISATION: Supporte l'hydratation SSR via initialData
+ * Si initialData est fourni, le fetch côté client est ignoré.
  */
-export function useHomeData(): HomeData {
+export function useHomeData(initialData?: {
+  nouveautes: Product[];
+  promotions: Product[];
+  vrVente: Product[];
+}): HomeData {
   const [data, setData] = useState<HomeData>({
-    nouveautes: [],
-    promotions: [],
-    vrVente: [],
-    isLoading: true,
+    nouveautes: initialData?.nouveautes || [],
+    promotions: initialData?.promotions || [],
+    vrVente: initialData?.vrVente || [],
+    isLoading: !initialData,
     error: null,
   });
 
   useEffect(() => {
+    // 🚀 Bolt: Si on a déjà les données du serveur (SSR), on ne fait rien côté client
+    // Cela évite un second fetch inutile et améliore le TBT (Total Blocking Time)
+    if (initialData) {
+      return;
+    }
+
     let isMounted = true;
 
     async function fetchHomeData() {
       try {
         // 🔧 FIX: Respecter les Cache-Control headers de l'API (1h cache)
-        // Supprimer 'cache: no-store' pour permettre le cache navigateur
         const [vrVenteRes, productsRes] = await Promise.all([
           fetch('/api/vrvente'), // Respecte Cache-Control: 5min
           fetch('/api/products?limit=50&sort=createdAt&order=desc'), // Respecte Cache-Control: 1h
@@ -102,7 +115,7 @@ export function useHomeData(): HomeData {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialData]);
 
   return data;
 }
