@@ -1,9 +1,11 @@
+import React, { memo } from 'react';
+
 interface ProductCardSelectionProps {
   selectedSize?: string;
   selectedColor?: string;
 }
 
-export default function ProductCardSelection({
+const ProductCardSelection = memo(function ProductCardSelection({
   selectedSize,
   selectedColor
 }: ProductCardSelectionProps) {
@@ -23,4 +25,6 @@ export default function ProductCardSelection({
       )}
     </div>
   );
-}
+});
+
+export default ProductCardSelection;
