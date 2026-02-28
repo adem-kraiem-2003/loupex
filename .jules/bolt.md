@@ -1,0 +1,3 @@
+## 2025-05-22 - [SSR Hydration & Direct DB Access]
+**Learning:** Moving from client-side `useEffect` fetching to SSR/ISR with direct MongoDB access significantly improves LCP and eliminates internal network waterfalls. However, when replacing internal `fetch` calls with direct DB access in Next.js, automatic `fetch` caching is lost.
+**Action:** Always use `unstable_cache` when refactoring server-side utility functions from `fetch` to direct database access to maintain performance benefits of caching. Also, ensure MongoDB documents are normalized (ObjectIds and Dates converted to strings) before passing them to Client Components.
