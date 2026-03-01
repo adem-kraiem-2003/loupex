@@ -2,7 +2,7 @@
 
 import { Search, X, ChevronDown } from 'lucide-react';
 import SocialLinks from '../shared/SocialLinks';
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import UserMenu from './UserMenu';
 
@@ -13,13 +13,21 @@ interface MobileMenuProps {
 }
 
 export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: MobileMenuProps) {
-  const [mobileQuery, setMobileQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const router = useRouter();
 
   const toggleSubmenu = (menu: string) => {
     setOpenSubmenu(openSubmenu === menu ? null : menu);
   };
+
+  // Optimisation: Utilisation de useRef pour éviter les re-renders du menu mobile à chaque saisie
+  const handleSubmitSearch = useCallback(() => {
+    const q = searchInputRef.current?.value.trim();
+    if (!q) return;
+    router.push(`/search?q=${encodeURIComponent(q)}`);
+    toggleMenu();
+  }, [router, toggleMenu]);
 
   if (!isMenuOpen) return null;
 
@@ -58,14 +66,12 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
           <div className="flex gap-3">
             <div className="relative flex-1">
               <input
+                ref={searchInputRef}
                 type="text"
                 placeholder="Rechercher des produits..."
-                value={mobileQuery}
-                onChange={(e) => setMobileQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && mobileQuery.trim()) {
-                    router.push(`/search?q=${encodeURIComponent(mobileQuery.trim())}`);
-                    toggleMenu();
+                  if (e.key === 'Enter') {
+                    handleSubmitSearch();
                   }
                 }}
                 className="w-full pl-11 pr-4 py-3.5 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all duration-200 text-sm placeholder:text-gray-500 shadow-sm"
@@ -73,11 +79,7 @@ export default function MobileMenu({ isMenuOpen, isAnimating, toggleMenu }: Mobi
               <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             </div>
             <button 
-              onClick={() => {
-                if (!mobileQuery.trim()) return;
-                router.push(`/search?q=${encodeURIComponent(mobileQuery.trim())}`);
-                toggleMenu();
-              }}
+              onClick={handleSubmitSearch}
               className="px-4 py-3.5 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition-colors duration-200 text-sm font-medium"
             >
               <Search size={18} />
