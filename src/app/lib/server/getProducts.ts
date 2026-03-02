@@ -8,6 +8,28 @@
  */
 
 import { logger } from '@/app/lib/logger';
+import { ObjectId, WithId, Document } from 'mongodb';
+import clientPromise from '../mongodb';
+import { unstable_cache } from 'next/cache';
+
+/**
+ * Normalise un produit de MongoDB pour le frontend (sérialisation JSON)
+ */
+export function normalizeProduct(doc: WithId<Document>): Product {
+  return {
+    _id: doc._id.toString(),
+    name: doc.name || '',
+    price: doc.price || 0,
+    originalPrice: doc.originalPrice,
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    images: doc.images || [],
+    quantity: doc.quantity || doc.stock || 0,
+    colors: doc.colors || [],
+    brand: doc.brand || '',
+    description: doc.description || '',
+    category: doc.category || '',
+  };
+}
 
 export interface Product {
   _id: string;
@@ -118,3 +140,80 @@ export function processProducts(products: Product[]) {
 
   return { nouveautes, promotions, tendances };
 }
+
+export interface HomeData {
+  nouveautes: Product[];
+  promotions: Product[];
+  vrVente: Product[];
+}
+
+/**
+ * Récupère les données de la page d'accueil directement depuis MongoDB
+ * (Évite les appels API internes et améliore les performances)
+ */
+export const getHomeDataServer = unstable_cache(
+  async (): Promise<HomeData> => {
+  try {
+    const client = await clientPromise;
+    const db = client.db("loupex");
+
+    // 1. Récupérer les produits VRVente
+    const settings = await db
+      .collection("settings")
+      .findOne({ key: "vrVenteProducts" });
+
+    let vrVenteProducts: Product[] = [];
+    if (settings?.productIds && settings.productIds.length > 0) {
+      const objectIds = settings.productIds
+        .filter((id: string) => ObjectId.isValid(id))
+        .map((id: string) => new ObjectId(id));
+
+      const docs = await db
+        .collection("products")
+        .find({ _id: { $in: objectIds } })
+        .toArray();
+
+      // Maintenir l'ordre
+      vrVenteProducts = settings.productIds
+        .map((id: string) => docs.find((p) => p._id.toString() === id))
+        .filter(Boolean)
+        .map((doc: WithId<Document>) => normalizeProduct(doc));
+    }
+
+    // 2. Récupérer les derniers produits pour Nouveautés et Promotions
+    const allDocs = await db
+      .collection("products")
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .toArray();
+
+    const allProducts = allDocs.map((doc: WithId<Document>) => normalizeProduct(doc));
+
+    // 3. Filtrer les données
+    const nouveautes = allProducts.slice(0, 10);
+    const promotions = allProducts.filter(
+      (p) => p.originalPrice && p.originalPrice > p.price
+    );
+    const vrVente = vrVenteProducts.length > 0 ? vrVenteProducts : allProducts.slice(0, 6);
+
+    return {
+      nouveautes,
+      promotions,
+      vrVente
+    };
+  } catch (error) {
+    logger.error('Failed to fetch home data from server', error, '[getHomeDataServer]');
+    return {
+      nouveautes: [],
+      promotions: [],
+      vrVente: []
+    };
+  }
+},
+['home-data'],
+{
+  revalidate: 3600, // 1 heure
+  tags: ['products', 'settings']
+}
+);
