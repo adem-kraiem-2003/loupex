@@ -1,0 +1,45 @@
+
+> loupex@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.7
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.0.2:3000
+
+ ✓ Starting...
+ ✓ Ready in 1962ms
+ ○ Compiling /home ...
+ ✓ Compiled /home in 24.3s (4724 modules)
+ ⨯ Error: Veuillez ajouter MONGODB_URI dans votre fichier .env.local
+    at eval (src/app/lib/mongodb.js:17:9)
+    at <unknown> (rsc)/./src/app/lib/mongodb.js (/app/.next/server/app/(main)/home/page.js:226:1)
+    at eval (webpack-internal:///(rsc)/./src/app/lib/server/getProducts.ts:13:66)
+    at <unknown> (rsc)/./src/app/lib/server/getProducts.ts (/app/.next/server/app/(main)/home/page.js:237:1)
+    at eval (webpack-internal:///(rsc)/./src/app/(main)/home/page.tsx:8:81)
+    at <unknown> (rsc)/./src/app/(main)/home/page.tsx (/app/.next/server/app/(main)/home/page.js:105:1)
+  15 |
+  16 | if (!process.env.MONGODB_URI) {
+> 17 |   throw new Error("Veuillez ajouter MONGODB_URI dans votre fichier .env.local");
+     |         ^
+  18 | }
+  19 |
+  20 | if (process.env.NODE_ENV === "development") {
+ ⨯ Error: Veuillez ajouter MONGODB_URI dans votre fichier .env.local
+    at eval (src/app/lib/mongodb.js:17:9)
+    at <unknown> (rsc)/./src/app/lib/mongodb.js (/app/.next/server/app/(main)/home/page.js:226:1)
+    at eval (webpack-internal:///(rsc)/./src/app/lib/server/getProducts.ts:13:66)
+    at <unknown> (rsc)/./src/app/lib/server/getProducts.ts (/app/.next/server/app/(main)/home/page.js:237:1)
+    at eval (webpack-internal:///(rsc)/./src/app/(main)/home/page.tsx:8:81)
+    at <unknown> (rsc)/./src/app/(main)/home/page.tsx (/app/.next/server/app/(main)/home/page.js:105:1)
+  15 |
+  16 | if (!process.env.MONGODB_URI) {
+> 17 |   throw new Error("Veuillez ajouter MONGODB_URI dans votre fichier .env.local");
+     |         ^
+  18 | }
+  19 |
+  20 | if (process.env.NODE_ENV === "development") { {
+  page: '/home'
+}
+ ○ Compiling /_error ...
+ ✓ Compiled /_error in 7.7s (5078 modules)
+ GET /home 500 in 34941ms
