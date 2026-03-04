@@ -8,6 +8,9 @@
  */
 
 import { logger } from '@/app/lib/logger';
+import clientPromise from '../mongodb';
+import { ObjectId, WithId, Document } from 'mongodb';
+import { unstable_cache } from 'next/cache';
 
 export interface Product {
   _id: string;
@@ -21,6 +24,19 @@ export interface Product {
   brand?: string;
   description?: string;
   category?: string;
+}
+
+/**
+ * Normalise un produit MongoDB pour le client (serializable)
+ */
+export function normalizeProduct(doc: WithId<Document>): Product {
+  const { _id, createdAt, updatedAt, ...rest } = doc;
+  return {
+    ...rest,
+    _id: _id.toString(),
+    createdAt: createdAt instanceof Date ? createdAt.toISOString() : (createdAt as string | undefined),
+    updatedAt: updatedAt instanceof Date ? updatedAt.toISOString() : (updatedAt as string | undefined),
+  } as unknown as Product;
 }
 
 /**
@@ -118,3 +134,86 @@ export function processProducts(products: Product[]) {
 
   return { nouveautes, promotions, tendances };
 }
+
+/**
+ * Récupère toutes les données nécessaires pour la page d'accueil en un seul appel DB
+ * Optimisé avec unstable_cache
+ */
+export const getHomeDataServer = unstable_cache(
+  async () => {
+    try {
+      const client = await clientPromise;
+      const db = client.db("loupex");
+
+      // 1. Récupérer les réglages pour VRVente
+      const settings = await db
+        .collection("settings")
+        .findOne({ key: "vrVenteProducts" }) as { productIds?: string[] } | null;
+
+      const vrVenteIds = settings?.productIds || [];
+
+      // 2. Récupérer les produits (VRVente + Nouveautés + Promotions)
+      // On récupère les 50 derniers produits pour couvrir nouveautés et promotions
+      const allProductsDocs = await db.collection("products")
+        .find({})
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .toArray();
+
+      const allProducts = allProductsDocs.map(normalizeProduct);
+
+      // 3. Récupérer les produits VRVente spécifiques s'ils ne sont pas dans les 50 premiers
+      let vrVenteProducts: Product[] = [];
+      if (vrVenteIds.length > 0) {
+        const missingIds = vrVenteIds.filter(
+          id => !allProducts.some(p => p._id === id)
+        );
+
+        if (missingIds.length > 0) {
+          const missingDocs = await db.collection("products")
+            .find({ _id: { $in: missingIds.map(id => new ObjectId(id)) } })
+            .toArray();
+
+          const missingProducts = missingDocs.map(normalizeProduct);
+
+          // Combiner et ordonner selon les IDs de réglage
+          vrVenteProducts = vrVenteIds
+            .map(id => {
+              return allProducts.find(p => p._id === id) || missingProducts.find(p => p._id === id);
+            })
+            .filter((p): p is Product => !!p);
+        } else {
+          vrVenteProducts = vrVenteIds
+            .map(id => allProducts.find(p => p._id === id))
+            .filter((p): p is Product => !!p);
+        }
+      }
+
+      // 4. Filtrer nouveautés (10 derniers produits)
+      const nouveautes = allProducts.slice(0, 10);
+
+      // 5. Filtrer promotions (produits avec originalPrice > price)
+      const promotions = allProducts.filter(
+        (p) => p.originalPrice && p.originalPrice > p.price
+      );
+
+      // 6. VRVente fallback si vide
+      const finalVrVente = vrVenteProducts.length > 0 ? vrVenteProducts : allProducts.slice(0, 6);
+
+      return {
+        nouveautes,
+        promotions,
+        vrVente: finalVrVente,
+      };
+    } catch (error) {
+      logger.error('Failed to fetch home data server-side', error, '[getHomeDataServer]');
+      return {
+        nouveautes: [],
+        promotions: [],
+        vrVente: [],
+      };
+    }
+  },
+  ['home-data'],
+  { revalidate: 3600, tags: ['products', 'settings'] }
+);
