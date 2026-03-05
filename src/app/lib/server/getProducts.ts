@@ -8,6 +8,9 @@
  */
 
 import { logger } from '@/app/lib/logger';
+import clientPromise from '../mongodb';
+import { ObjectId, WithId, Document } from 'mongodb';
+import { unstable_cache } from 'next/cache';
 
 export interface Product {
   _id: string;
@@ -22,6 +25,93 @@ export interface Product {
   description?: string;
   category?: string;
 }
+
+/**
+ * Normalise un document MongoDB en objet Product utilisable par le frontend
+ */
+function normalizeProduct(doc: WithId<Document>): Product {
+  return {
+    ...doc,
+    _id: doc._id.toString(),
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
+  } as unknown as Product;
+}
+
+/**
+ * Récupère les données de la page d'accueil directement depuis MongoDB
+ * Utilisé pour le Server-Side Rendering (SSR)
+ */
+export const getHomeDataServer = unstable_cache(
+  async () => {
+    try {
+      const client = await clientPromise;
+      const db = client.db("loupex");
+
+      // 1. Récupérer la configuration VRVente
+      const settings = await db
+        .collection("settings")
+        .findOne({ key: "vrVenteProducts" }) as { productIds?: string[] } | null;
+
+      let vrVenteIds: ObjectId[] = [];
+      if (settings?.productIds) {
+        vrVenteIds = settings.productIds
+          .filter(id => ObjectId.isValid(id))
+          .map(id => new ObjectId(id));
+      }
+
+      // 2. Récupérer les produits (VRVente + Nouveautés + Promotions)
+      // On récupère les 50 derniers produits pour couvrir nouveautés et promotions
+      const allProductsDocs = await db
+        .collection("products")
+        .find({})
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .toArray();
+
+      const allProducts = allProductsDocs.map(normalizeProduct);
+
+      // 3. Organiser les données
+      const nouveautes = allProducts.slice(0, 10);
+      const promotions = allProducts.filter(p => p.originalPrice && p.originalPrice > p.price);
+
+      let vrVente: Product[] = [];
+      if (vrVenteIds.length > 0) {
+        // Récupérer les produits spécifiques pour VRVente
+        const vrVenteDocs = await db
+          .collection("products")
+          .find({ _id: { $in: vrVenteIds } })
+          .toArray();
+
+        // Maintenir l'ordre de sélection
+        const unsortedVrVente = vrVenteDocs.map(normalizeProduct);
+        vrVente = settings!.productIds!
+          .map(id => unsortedVrVente.find(p => p._id === id))
+          .filter((p): p is Product => !!p);
+      } else {
+        // Fallback
+        vrVente = allProducts.slice(0, 6);
+      }
+
+      logger.info(`[getHomeDataServer] Data fetched successfully: ${nouveautes.length} new, ${promotions.length} promo, ${vrVente.length} vrVente`);
+
+      return {
+        nouveautes,
+        promotions,
+        vrVente,
+      };
+    } catch (error) {
+      logger.error('Failed to fetch home data from DB', error, '[getHomeDataServer]');
+      return {
+        nouveautes: [],
+        promotions: [],
+        vrVente: [],
+      };
+    }
+  },
+  ['home-page-data'],
+  { revalidate: 3600, tags: ['products', 'settings'] }
+);
 
 /**
  * Récupère TOUS les produits du serveur
