@@ -51,7 +51,12 @@ function SearchResultsContent() {
           success?: boolean;
           data?: Product[];
         }
-        const data = await apiGet<ProductsResponse | Product[]>(API_ROUTES.PRODUCTS.LIST());
+        // ⚡ Optimization: Server-side search filtering
+        // Reduces payload size (potential >90% reduction) and client-side processing by delegating search to the database.
+        const trimmedQuery = query.trim();
+        const searchUrl = `${API_ROUTES.PRODUCTS.LIST()}?search=${encodeURIComponent(trimmedQuery)}&limit=40`;
+        const data = await apiGet<ProductsResponse | Product[]>(searchUrl);
+
         const isApiResponse = (res: ProductsResponse | Product[]): res is ProductsResponse => 
           !Array.isArray(res) && typeof res === 'object';
         
@@ -60,13 +65,9 @@ function SearchResultsContent() {
           setFiltered([]);
           return;
         }
-        // filtrage côté client
-        const q = query.trim().toLowerCase();
+
         const products = Array.isArray(data) ? data : (isApiResponse(data) ? data.data || [] : []);
-        const results = (products || []).filter((p: Product) =>
-          p.name && p.name.toLowerCase().includes(q)
-        );
-        setFiltered(results);
+        setFiltered(products || []);
       } catch (err) {
         logger.error('Search products failed', err, '[Search]');
         setError('Erreur réseau.');
