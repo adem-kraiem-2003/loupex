@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useCallback } from 'react';
 import { Package } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import ProductCard from '../shared/ProductCard/index';
@@ -66,6 +66,10 @@ function ProductGrid({
   emptyMessage
 }: ProductGridProps) {
   
+  const handleViewProduct = useCallback((id: string) => {
+    onViewProduct(id);
+  }, [onViewProduct]);
+
   if (products.length === 0) {
     return <EmptyState emptyMessage={emptyMessage} onClearFilters={onClearFilters} />;
   }
@@ -91,8 +95,8 @@ function ProductGrid({
             context="category"
             category={product.category}
             priority={isPriority}
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={handleViewProduct}
+            onCardClick={handleViewProduct}
           />
         ) : (
           <LazyProductCard
@@ -106,8 +110,8 @@ function ProductGrid({
             tags={productTags[product._id] || []}
             availableColors={productColors[product._id] || []}
             context="category"
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={handleViewProduct}
+            onCardClick={handleViewProduct}
           />
         );
       })}
