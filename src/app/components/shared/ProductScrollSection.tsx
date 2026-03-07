@@ -37,7 +37,6 @@ export default function ProductScrollSection({
   const router = useRouter();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [scrollPosition, setScrollPosition] = useState(0);
   // Assume desktop par défaut pour éviter le layout shift
   const [isDesktop, setIsDesktop] = useState(true);
@@ -107,15 +106,13 @@ export default function ProductScrollSection({
     
     const container = scrollContainerRef.current;
     const cardWidth = 300 + 24;
-    const nextIndex = (currentIndex + 1) % products.length;
+    const nextIndex = (scrollPosition + 1) % products.length;
 
     container.scrollTo({
       left: nextIndex * cardWidth,
       behavior: 'smooth'
     });
-
-    setCurrentIndex(nextIndex);
-  }, [currentIndex, products.length]);
+  }, [scrollPosition, products.length]);
 
   // ✅ Gestion optimisée du pause/resume (uniquement pour desktop)
   const handleMouseEnter = useCallback(() => {
@@ -177,8 +174,7 @@ export default function ProductScrollSection({
           {products.length > 1 && isDesktop && (
             <button
               onClick={() => {
-                const newIndex = currentIndex === 0 ? products.length - 1 : currentIndex - 1;
-                setCurrentIndex(newIndex);
+                const newIndex = scrollPosition === 0 ? products.length - 1 : scrollPosition - 1;
                 scrollContainerRef.current?.scrollTo({
                   left: newIndex * (300 + 24),
                   behavior: 'smooth'
@@ -223,7 +219,7 @@ export default function ProductScrollSection({
                       availableColors={product.processedColors}
                       category={product.category}
                       context="home"
-                      onViewMore={() => handleViewProduct(product._id)}
+                      onViewMore={handleViewProduct}
                       className="transform transition-all duration-300 hover:scale-[1.02]"
                     />
                   </div>
@@ -254,7 +250,6 @@ export default function ProductScrollSection({
             <button
               key={index}
               onClick={() => {
-                setCurrentIndex(index);
                 scrollContainerRef.current?.scrollTo({
                   left: index * (300 + 24),
                   behavior: 'smooth'

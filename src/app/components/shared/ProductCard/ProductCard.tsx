@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useCallback, memo } from 'react';
 import { useRouter } from 'next/navigation';
 import ProductCardImage from './ProductCardImage';
 import ProductCardTitle from './ProductCardTitle';
@@ -28,9 +28,9 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   priority?: boolean;
-  onAddToCart?: () => void;
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onAddToCart?: (id: string) => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
   className?: string;
 }
 
@@ -81,11 +81,11 @@ function ProductCard({
       return;
     }
     if (context === 'home' && onViewMore) {
-      onViewMore();
+      onViewMore(id);
     } else if (onCardClick) {
-      onCardClick();
+      onCardClick(id);
     }
-  }, [context, onViewMore, onCardClick]);
+  }, [context, onViewMore, onCardClick, id]);
 
   const handleBuyNow = useCallback(() => {
     router.push(`/product?id=${id}`);
@@ -168,7 +168,7 @@ function ProductCard({
           <ProductCardButtons
             isOutOfStock={isOutOfStock}
             context={context}
-            onViewMore={onViewMore}
+            onViewMore={() => onViewMore?.(id)}
             onBuyNow={handleBuyNow}
             onAddToCart={handleAddToCartClick}
           />
@@ -178,4 +178,4 @@ function ProductCard({
   );
 }
 
-export default React.memo(ProductCard);
+export default memo(ProductCard);

@@ -1,4 +1,7 @@
-import { memo } from 'react';
+'use client';
+
+import { memo, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import ProductCard from '../shared/ProductCard';
 import { generateProductTags } from '@/app/utils/productUtils';
 
@@ -21,6 +24,27 @@ interface SimilarProductsProps {
 const MemoizedProductCard = memo(ProductCard);
 
 export default function SimilarProducts({ products }: SimilarProductsProps) {
+  const router = useRouter();
+
+  const handleCardClick = useCallback((id: string) => {
+    router.push(`/product?id=${id}`);
+  }, [router]);
+
+  // Pré-calculer les tags et couleurs pour éviter des calculs lourds pendant le render du tableau
+  const processedProducts = useMemo(() => {
+    return products.map(product => ({
+      ...product,
+      tags: generateProductTags({
+        createdAt: product.createdAt,
+        isPromotion: Boolean(product.originalPrice),
+      }),
+      availableColors: product.colors?.map((color) => {
+        const [, hex] = color.includes(':') ? color.split(':') : [color, color];
+        return hex || color;
+      }) || []
+    }));
+  }, [products]);
+
   if (products.length === 0) return null;
 
   return (
@@ -32,34 +56,21 @@ export default function SimilarProducts({ products }: SimilarProductsProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => {
-              const productTags = generateProductTags({
-                createdAt: product.createdAt,
-                isPromotion: Boolean(product.originalPrice),
-              });
-
-              const availableColors =
-                product.colors?.map((color) => {
-                  const [, hex] = color.split(':');
-                  return hex || '';
-                }) || [];
-
-              return (
-                <MemoizedProductCard
-                  key={product._id}
-                  id={product._id}
-                  title={product.name}
-                  price={product.price}
-                  originalPrice={product.originalPrice}
-                  images={product.images}
-                  stockStatus={(product.quantity || 0) > 0 ? 'in-stock' : 'out-of-stock'}
-                  availableColors={availableColors}
-                  context="product"
-                  tags={productTags}
-                  onCardClick={() => (window.location.href = `/product?id=${product._id}`)}
-                />
-              );
-            })}
+            {processedProducts.map((product) => (
+              <MemoizedProductCard
+                key={product._id}
+                id={product._id}
+                title={product.name}
+                price={product.price}
+                originalPrice={product.originalPrice}
+                images={product.images}
+                stockStatus={(product.quantity || 0) > 0 ? 'in-stock' : 'out-of-stock'}
+                availableColors={product.availableColors}
+                context="product"
+                tags={product.tags}
+                onCardClick={handleCardClick}
+              />
+            ))}
           </div>
         </div>
       </div>
