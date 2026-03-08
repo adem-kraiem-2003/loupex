@@ -1,10 +1,12 @@
+import { memo } from 'react';
+
 interface ProductCardPriceProps {
   price: number;
   originalPrice?: number;
   hasPromotion: boolean;
 }
 
-export default function ProductCardPrice({
+function ProductCardPrice({
   price,
   originalPrice,
   hasPromotion
@@ -22,3 +24,5 @@ export default function ProductCardPrice({
     </div>
   );
 }
+
+export default memo(ProductCardPrice);
