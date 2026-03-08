@@ -26,7 +26,7 @@ interface Product {
 interface ProductGridProps {
   products: Product[];
   onViewProduct: (productId: string) => void;
-  onClearFilters: () => void;
+  onClearFilters: (e?: React.MouseEvent) => void;
   productTags: Record<string, string[]>;
   productColors: Record<string, string[]>;
   emptyMessage: string;
@@ -91,8 +91,9 @@ function ProductGrid({
             context="category"
             category={product.category}
             priority={isPriority}
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
+            onAddToCart={onViewProduct}
           />
         ) : (
           <LazyProductCard
@@ -106,8 +107,8 @@ function ProductGrid({
             tags={productTags[product._id] || []}
             availableColors={productColors[product._id] || []}
             context="category"
-            onViewMore={() => onViewProduct(product._id)}
-            onCardClick={() => onViewProduct(product._id)}
+            onViewMore={onViewProduct}
+            onCardClick={onViewProduct}
           />
         );
       })}
@@ -117,14 +118,20 @@ function ProductGrid({
 
 // ✅ memo avec comparateur optimisé pour éviter re-renders inutiles
 export default memo(ProductGrid, (prev, next) => {
-  // Comparaison rapide par IDs
-  const prevIds = prev.products.map(p => p._id).join(',');
-  const nextIds = next.products.map(p => p._id).join(',');
+  // 1. Comparer les longueurs
+  if (prev.products.length !== next.products.length) return false;
+
+  // 2. Comparer les IDs (plus rapide qu'un join si les listes sont longues)
+  for (let i = 0; i < prev.products.length; i++) {
+    if (prev.products[i]._id !== next.products[i]._id) return false;
+  }
   
+  // 3. Comparer les autres props critiques
   return (
-    prevIds === nextIds &&
     prev.emptyMessage === next.emptyMessage &&
     prev.onViewProduct === next.onViewProduct &&
-    prev.onClearFilters === next.onClearFilters
+    prev.onClearFilters === next.onClearFilters &&
+    prev.productTags === next.productTags &&
+    prev.productColors === next.productColors
   );
 });

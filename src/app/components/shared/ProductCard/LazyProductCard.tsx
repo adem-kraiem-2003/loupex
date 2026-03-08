@@ -19,8 +19,8 @@ interface LazyProductCardProps {
   tags: string[];
   availableColors: string[];
   context?: 'home' | 'category' | 'product';
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
 }
 
 /**

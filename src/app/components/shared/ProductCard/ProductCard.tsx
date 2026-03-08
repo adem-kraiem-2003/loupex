@@ -28,9 +28,10 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   priority?: boolean;
-  onAddToCart?: () => void;
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onAddToCart?: (id: string) => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
+  onBuyNow?: (id: string) => void;
   className?: string;
 }
 
@@ -50,6 +51,8 @@ function ProductCard({
   priority = false,
   onViewMore,
   onCardClick,
+  onAddToCart,
+  onBuyNow,
   className = ''
 }: ProductCardProps) {
   const router = useRouter();
@@ -81,20 +84,20 @@ function ProductCard({
       return;
     }
     if (context === 'home' && onViewMore) {
-      onViewMore();
+      onViewMore(id);
     } else if (onCardClick) {
-      onCardClick();
+      onCardClick(id);
     }
-  }, [context, onViewMore, onCardClick]);
+  }, [context, onViewMore, onCardClick, id]);
 
-  const handleBuyNow = useCallback(() => {
-    router.push(`/product?id=${id}`);
-  }, [router, id]);
+  const defaultHandleBuyNow = useCallback((productId: string) => {
+    router.push(`/product?id=${productId}`);
+  }, [router]);
 
   // Rediriger vers la page produit pour sélection
-  const handleAddToCartClick = useCallback(() => {
-    router.push(`/product?id=${id}`);
-  }, [router, id]);
+  const defaultHandleAddToCartClick = useCallback((productId: string) => {
+    router.push(`/product?id=${productId}`);
+  }, [router]);
 
   return (
     <div
@@ -166,11 +169,12 @@ function ProductCard({
 
         <div className="mt-auto">
           <ProductCardButtons
+            id={id}
             isOutOfStock={isOutOfStock}
             context={context}
             onViewMore={onViewMore}
-            onBuyNow={handleBuyNow}
-            onAddToCart={handleAddToCartClick}
+            onBuyNow={onBuyNow || defaultHandleBuyNow}
+            onAddToCart={onAddToCart || defaultHandleAddToCartClick}
           />
         </div>
       </div>

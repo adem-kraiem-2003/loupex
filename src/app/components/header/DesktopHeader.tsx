@@ -4,7 +4,7 @@ import OptimizedImage from '../OptimizedImage';
 import Link from 'next/link';
 import { Search, ShoppingBag } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useCallback, memo } from 'react';
+import { useState, useCallback, memo, useRef } from 'react';
 import { useCart } from '@/app/hooks/useCart';
 import UserMenu from './UserMenu';
 
@@ -16,15 +16,16 @@ interface DesktopHeaderProps {
 
 function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier }: DesktopHeaderProps) {
   const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const { totalItems } = useCart();
 
   // ✅ useCallback pour éviter re-création des handlers
+  // Utilise useRef au lieu de useState pour éviter les re-renders à chaque frappe
   const submitSearch = useCallback(() => {
-    const q = searchTerm.trim();
+    const q = searchInputRef.current?.value.trim();
     if (!q) return;
     router.push(`/search?q=${encodeURIComponent(q)}`);
-  }, [searchTerm, router]);
+  }, [router]);
 
   return (
     <div className="hidden md:flex items-center justify-between w-full px-0">
@@ -142,10 +143,10 @@ function DesktopHeader({ isSearchOpen, toggleSearch, togglePanier }: DesktopHead
             }`}>
               <div className="relative">
                 <input
+                  ref={searchInputRef}
                   type="text"
                   placeholder="Rechercher..."
                   className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full focus:ring-2 focus:ring-gray-900 focus:border-transparent focus:bg-white transition-all duration-200 text-sm placeholder:text-gray-500"
-                  onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') submitSearch();
                   }}
