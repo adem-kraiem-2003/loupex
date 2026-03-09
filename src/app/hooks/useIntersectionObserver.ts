@@ -15,6 +15,11 @@ export function useIntersectionObserver(
   const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  // Transformer threshold en string stable pour la comparaison
+  const thresholdKey = Array.isArray(options.threshold)
+    ? options.threshold.join(',')
+    : options.threshold;
+
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -22,7 +27,10 @@ export function useIntersectionObserver(
         // Optionnel: cesser d'observer une fois visible
         observer.unobserve(entry.target);
       }
-    }, options);
+    }, {
+      threshold: options.threshold,
+      rootMargin: options.rootMargin
+    });
 
     const currentRef = ref.current;
     if (currentRef) {
@@ -34,7 +42,8 @@ export function useIntersectionObserver(
         observer.unobserve(currentRef);
       }
     };
-  }, [options]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thresholdKey, options.rootMargin]);
 
   return { ref, isVisible };
 }
