@@ -1,4 +1,7 @@
-import { memo } from 'react';
+'use client';
+
+import { memo, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import ProductCard from '../shared/ProductCard';
 import { generateProductTags } from '@/app/utils/productUtils';
 
@@ -20,7 +23,34 @@ interface SimilarProductsProps {
 
 const MemoizedProductCard = memo(ProductCard);
 
-export default function SimilarProducts({ products }: SimilarProductsProps) {
+function SimilarProducts({ products }: SimilarProductsProps) {
+  const router = useRouter();
+
+  const handleCardClick = useCallback((id: string) => {
+    router.push(`/product?id=${id}`);
+  }, [router]);
+
+  const productsWithMetadata = useMemo(() => {
+    return products.map(product => {
+      const productTags = generateProductTags({
+        createdAt: product.createdAt,
+        isPromotion: Boolean(product.originalPrice),
+      });
+
+      const availableColors =
+        product.colors?.map((color) => {
+          const [, hex] = color.split(':');
+          return hex || '';
+        }) || [];
+
+      return {
+        ...product,
+        productTags,
+        availableColors
+      };
+    });
+  }, [products]);
+
   if (products.length === 0) return null;
 
   return (
@@ -32,18 +62,7 @@ export default function SimilarProducts({ products }: SimilarProductsProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => {
-              const productTags = generateProductTags({
-                createdAt: product.createdAt,
-                isPromotion: Boolean(product.originalPrice),
-              });
-
-              const availableColors =
-                product.colors?.map((color) => {
-                  const [, hex] = color.split(':');
-                  return hex || '';
-                }) || [];
-
+            {productsWithMetadata.map((product) => {
               return (
                 <MemoizedProductCard
                   key={product._id}
@@ -53,10 +72,10 @@ export default function SimilarProducts({ products }: SimilarProductsProps) {
                   originalPrice={product.originalPrice}
                   images={product.images}
                   stockStatus={(product.quantity || 0) > 0 ? 'in-stock' : 'out-of-stock'}
-                  availableColors={availableColors}
+                  availableColors={product.availableColors}
                   context="product"
-                  tags={productTags}
-                  onCardClick={() => (window.location.href = `/product?id=${product._id}`)}
+                  tags={product.productTags}
+                  onCardClick={handleCardClick}
                 />
               );
             })}
@@ -66,3 +85,5 @@ export default function SimilarProducts({ products }: SimilarProductsProps) {
     </div>
   );
 }
+
+export default memo(SimilarProducts);

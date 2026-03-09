@@ -3,14 +3,16 @@
 import { Eye, ShoppingCart, CreditCard } from 'lucide-react';
 
 interface ProductCardButtonsProps {
+  id: string;
   isOutOfStock: boolean;
   context: 'home' | 'category' | 'product';
-  onViewMore?: () => void;
-  onBuyNow?: () => void;
-  onAddToCart?: () => void;
+  onViewMore?: (id: string) => void;
+  onBuyNow?: (id: string) => void;
+  onAddToCart?: (id: string) => void;
 }
 
 export default function ProductCardButtons({
+  id,
   isOutOfStock,
   context,
   onViewMore,
@@ -33,7 +35,7 @@ export default function ProductCardButtons({
       <button
         onClick={(e) => {
           e.stopPropagation();
-          onViewMore?.();
+          onViewMore?.(id);
         }}
         className="w-full bg-white border-2 border-black text-black py-3 px-4 rounded-lg font-medium hover:bg-black hover:text-white transition-all duration-300 flex items-center justify-center group/btn relative overflow-hidden active:scale-95 active:bg-gray-700 active:text-white"
       >
@@ -53,7 +55,7 @@ export default function ProductCardButtons({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            onBuyNow?.();
+            onBuyNow?.(id);
           }}
           className="w-full bg-black text-white py-3 px-4 rounded-lg font-medium hover:bg-gray-800 transition-all duration-300 flex items-center justify-center group/btn relative overflow-hidden active:scale-95 active:bg-gray-900"
         >
@@ -67,7 +69,7 @@ export default function ProductCardButtons({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            onAddToCart?.();
+            onAddToCart?.(id);
           }}
           className="w-full bg-white border-2 border-black text-black py-3 px-4 rounded-lg font-medium hover:bg-black hover:text-white transition-all duration-300 flex items-center justify-center group/btn relative overflow-hidden active:scale-95 active:bg-gray-700 active:text-white"
         >
@@ -87,7 +89,7 @@ export default function ProductCardButtons({
     <button
       onClick={(e) => {
         e.stopPropagation();
-        onAddToCart?.();
+        onAddToCart?.(id);
       }}
       className="w-full bg-black text-white py-3 px-4 rounded-lg font-medium hover:bg-gray-800 transition-all duration-300 flex items-center justify-center group/btn relative overflow-hidden active:scale-95 active:bg-gray-900"
     >
