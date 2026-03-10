@@ -1,14 +1,17 @@
 // src/app/(main)/home/page.tsx
 import HomeClient from "./HomeClient";
+import { getHomeDataServer } from "../../lib/server/getProducts";
 
 /**
- * Page d'accueil - Client Side Rendering
- * Utilise les routes API existantes :
- * - GET /api/vrvente pour les produits VRVente
- * - GET /api/products pour nouveautés et promotions (filtrage côté client)
+ * Page d'accueil - Server Side Rendering avec Hydratation
+ * Les données sont récupérées sur le serveur via direct MongoDB access
+ * et passées au HomeClient pour une navigation instantanée.
  */
-export default function HomePage() {
-  return <HomeClient />;
+export default async function HomePage() {
+  const initialData = await getHomeDataServer();
+
+  return <HomeClient initialData={initialData} />;
 }
 
-export const dynamic = 'force-dynamic';
+// Revalidation toutes les heures (ISR)
+export const revalidate = 3600;
