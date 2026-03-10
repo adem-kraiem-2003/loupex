@@ -8,6 +8,9 @@
  */
 
 import { logger } from '@/app/lib/logger';
+import clientPromise from '@/app/lib/mongodb';
+import { ObjectId } from 'mongodb';
+import { unstable_cache } from 'next/cache';
 
 export interface Product {
   _id: string;
@@ -15,12 +18,31 @@ export interface Product {
   price: number;
   originalPrice?: number;
   createdAt?: string;
+  updatedAt?: string;
   images: { color: string; image: string }[];
   quantity?: number;
   colors?: string[];
   brand?: string;
   description?: string;
   category?: string;
+  tags?: string[];
+  stockStatus?: 'in-stock' | 'out-of-stock';
+}
+
+/**
+ * Normalise un document MongoDB pour le frontend (ObjectId -> string, Date -> string)
+ */
+export function normalizeProduct(doc: any): Product {
+  const { _id, createdAt, updatedAt, quantity, stockStatus, ...rest } = doc;
+
+  return {
+    ...rest,
+    _id: _id?.toString(),
+    createdAt: createdAt instanceof Date ? createdAt.toISOString() : createdAt,
+    updatedAt: updatedAt instanceof Date ? updatedAt.toISOString() : updatedAt,
+    quantity: quantity || 0,
+    stockStatus: stockStatus || ((quantity || 0) > 0 ? 'in-stock' : 'out-of-stock')
+  } as Product;
 }
 
 /**
@@ -29,24 +51,80 @@ export interface Product {
  */
 export async function getProducts(limit: number = 50): Promise<Product[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const client = await clientPromise;
+    const db = client.db("loupex");
     
-    // ✅ ISR 60 secondes - Évite le conflit cache: 'no-store' + revalidate
-    const res = await fetch(`${baseUrl}/api/products?limit=${limit}`, {
-      headers: { 'Content-Type': 'application/json' },
-      next: { revalidate: 60 } // ISR: Revalide toutes les 60 secondes
-    });
+    const docs = await db.collection("products")
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray();
 
-    if (!res.ok) {
-      throw new Error(`API Error: ${res.status}`);
-    }
-
-    const data = await res.json();
-    return data.data || [];
+    return docs.map(normalizeProduct);
   } catch (error) {
     logger.error('Failed to fetch products', error, '[getProducts]');
     return [];
   }
+}
+
+/**
+ * Récupère les données consolidées pour la page d'accueil avec cache
+ */
+export async function getHomeDataServer() {
+  return unstable_cache(
+    async () => {
+      try {
+        const client = await clientPromise;
+        const db = client.db("loupex");
+
+        // 1. Récupérer les produits VRVente
+        const settings = await db.collection("settings").findOne({ key: "vrVenteProducts" }) as { productIds?: string[] } | null;
+        let vrVente: Product[] = [];
+
+        if (settings?.productIds?.length) {
+          const objectIds = settings.productIds
+            .filter(id => ObjectId.isValid(id))
+            .map(id => new ObjectId(id));
+
+          const vrVenteDocs = await db.collection("products")
+            .find({ _id: { $in: objectIds } })
+            .toArray();
+
+          const unordered = vrVenteDocs.map(normalizeProduct);
+          vrVente = settings.productIds
+            .map(id => unordered.find(p => p._id === id))
+            .filter((p): p is Product => !!p);
+        }
+
+        // 2. Récupérer les derniers produits pour nouveautés et promotions
+        const allDocs = await db.collection("products")
+          .find({})
+          .sort({ createdAt: -1 })
+          .limit(50)
+          .toArray();
+
+        const allProducts = allDocs.map(normalizeProduct);
+
+        const nouveautes = allProducts.slice(0, 10);
+        const promotions = allProducts.filter(p => p.originalPrice && p.originalPrice > p.price);
+
+        // Fallback pour VRVente si vide
+        if (vrVente.length === 0) {
+          vrVente = allProducts.slice(0, 6);
+        }
+
+        return { nouveautes, promotions, vrVente };
+      } catch (error) {
+        logger.error('Error in getHomeDataServer', error);
+        return { nouveautes: [], promotions: [], vrVente: [] };
+      }
+    },
+    ['home-data'],
+    {
+      revalidate: 3600,
+      tags: ['products', 'settings']
+    }
+  )();
 }
 
 /**
@@ -57,21 +135,15 @@ export async function getProductsByCategory(
   limit: number = 6
 ): Promise<Product[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const client = await clientPromise;
+    const db = client.db("loupex");
     
-    // ✅ ISR 60 secondes pour les produits par catégorie
-    const res = await fetch(
-      `${baseUrl}/api/products?category=${encodeURIComponent(category)}&limit=${limit}`,
-      {
-        headers: { 'Content-Type': 'application/json' },
-        next: { revalidate: 60 } // ISR: Revalide toutes les 60 secondes
-      }
-    );
+    const docs = await db.collection("products")
+      .find({ category })
+      .limit(limit)
+      .toArray();
 
-    if (!res.ok) throw new Error(`API Error: ${res.status}`);
-
-    const data = await res.json();
-    return data.data || [];
+    return docs.map(normalizeProduct);
   } catch (error) {
     logger.error('Failed to fetch products by category', error, '[getProductsByCategory]');
     return [];
@@ -83,18 +155,15 @@ export async function getProductsByCategory(
  */
 export async function getProductById(productId: string): Promise<Product | null> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    if (!ObjectId.isValid(productId)) return null;
     
-    // ✅ ISR 2 minutes pour les détails d'un produit
-    const res = await fetch(`${baseUrl}/api/products/${productId}`, {
-      headers: { 'Content-Type': 'application/json' },
-      next: { revalidate: 120 } // ISR: Revalide toutes les 2 minutes
-    });
+    const client = await clientPromise;
+    const db = client.db("loupex");
 
-    if (!res.ok) return null;
+    const doc = await db.collection("products").findOne({ _id: new ObjectId(productId) });
 
-    const data = await res.json();
-    return data.data || null;
+    if (!doc) return null;
+    return normalizeProduct(doc);
   } catch (error) {
     logger.error('Failed to fetch product by ID', error, '[getProductById]');
     return null;
