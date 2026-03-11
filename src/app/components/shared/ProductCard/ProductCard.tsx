@@ -28,9 +28,9 @@ interface ProductCardProps {
   selectedSize?: string;
   selectedColor?: string;
   priority?: boolean;
-  onAddToCart?: () => void;
-  onViewMore?: () => void;
-  onCardClick?: () => void;
+  onAddToCart?: (id: string) => void;
+  onViewMore?: (id: string) => void;
+  onCardClick?: (id: string) => void;
   className?: string;
 }
 
@@ -81,11 +81,11 @@ function ProductCard({
       return;
     }
     if (context === 'home' && onViewMore) {
-      onViewMore();
+      onViewMore(id);
     } else if (onCardClick) {
-      onCardClick();
+      onCardClick(id);
     }
-  }, [context, onViewMore, onCardClick]);
+  }, [id, context, onViewMore, onCardClick]);
 
   const handleBuyNow = useCallback(() => {
     router.push(`/product?id=${id}`);
@@ -166,6 +166,7 @@ function ProductCard({
 
         <div className="mt-auto">
           <ProductCardButtons
+            id={id}
             isOutOfStock={isOutOfStock}
             context={context}
             onViewMore={onViewMore}

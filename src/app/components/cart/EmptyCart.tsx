@@ -2,16 +2,20 @@
 
 import { memo, useCallback } from 'react';
 import { ShoppingBag } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 interface EmptyCartProps {
   onClose: () => void;
 }
 
 const EmptyCart = memo(({ onClose }: EmptyCartProps) => {
+  const router = useRouter();
+
   const handleNavigate = useCallback(() => {
     onClose();
-    window.location.href = '/collection';
-  }, [onClose]);
+    // Utiliser router.push au lieu de window.location.href pour une navigation SPA fluide
+    router.push('/collection');
+  }, [onClose, router]);
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center">
