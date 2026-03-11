@@ -1,0 +1,3 @@
+## 2025-05-15 - [Navigation & Memoization Optimization]
+**Learning:** Using `window.location.href` in a Next.js application causes a full page reload, losing the benefits of SPA navigation. Replacing it with `useRouter().push` significantly improves perceived performance. Additionally, stabilizing callbacks in list renders is crucial for `React.memo` to be effective.
+**Action:** Always prefer `useRouter` for internal navigation. When passing callbacks to memoized components in a list, ensure they have stable references (via `useCallback`) and that the component API supports passing necessary context (like `id`) back to the callback to avoid inline arrow functions.
